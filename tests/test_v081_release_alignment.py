@@ -14,7 +14,7 @@ def test_package_and_ci_pin_same_core_release():
         encoding="utf-8"
     )
     assert "jarvis-agent-core" in pyproject
-    assert (CORE_VERSION in pyproject or "Akr-Byte/jarvis-core.git@" in pyproject)
+    assert CORE_VERSION in pyproject or "Akr-Byte/jarvis-core.git@" in pyproject
     assert "jarvis-agent-core" in workflow
 
 
