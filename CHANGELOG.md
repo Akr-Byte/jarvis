@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
+
+
+
 ## 0.12.7
 
 ### World-class hardening (P0.7)
