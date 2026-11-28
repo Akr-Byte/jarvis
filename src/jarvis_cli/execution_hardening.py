@@ -1,16 +1,15 @@
 """Durable execution primitives for long-running Jarvis sessions.
 
-The module is deliberately stdlib-only so the local CLI remains independently
-installable. Checkpoints are append-safe snapshots; steering is a bounded,
-thread-safe control channel; ManagedProcess provides non-blocking output and
-process-group cancellation with deterministic terminal states.
+The module uses stdlib primitives plus the shared Core redaction helper.
+Checkpoints are append-safe snapshots; steering is a bounded, thread-safe
+control channel; ManagedProcess provides non-blocking output and process-group
+cancellation with deterministic terminal states.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import re
 import signal
 import subprocess
 import threading
@@ -20,30 +19,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from jarvis_core import redact_text as _core_redact_text
+
 TERMINAL = {"completed", "failed", "cancelled", "timed_out", "kill_failed"}
 
 
 def redact_text(value: str) -> str:
     """Redact credentials while preserving values already masked as ``***``."""
-    value = re.sub(
-        r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}",
-        "Bearer [REDACTED]",
-        value,
-    )
-
-    def redact_assignment(match: re.Match[str]) -> str:
-        secret = match.group(3)
-        if secret == "***" or secret.casefold() == "bearer":
-            return match.group(0)
-        return f"{match.group(1)}{match.group(2)}[REDACTED]"
-
-    value = re.sub(
-        r"(?i)\b(api[_-]?key|token|password|secret|authorization|cookie)\b(\s*[:=]\s*)((?!bearer\b)[^\s,;]+)",
-        redact_assignment,
-        value,
-    )
-    value = re.sub(r"\bsk-[A-Za-z0-9_-]{12,}\b", "[REDACTED_KEY]", value)
-    return value
+    return _core_redact_text(value)
 
 
 @dataclass(frozen=True)

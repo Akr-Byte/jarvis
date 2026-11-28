@@ -6,7 +6,6 @@ import hashlib
 import json
 import logging
 import os
-import re
 import time
 import uuid
 from contextvars import ContextVar
@@ -19,7 +18,13 @@ try:
 except ModuleNotFoundError:  # Python 3.10
     import tomli as tomllib
 
-from jarvis_core import ClaimProof, CompletionRequirement, EvidenceGate, ProofKind
+from jarvis_core import (
+    ClaimProof,
+    CompletionRequirement,
+    EvidenceGate,
+    ProofKind,
+    redact_text as _core_redact_text,
+)
 
 from .client import APIError
 
@@ -40,11 +45,6 @@ _SECRET_KEYS = {
     "token",
 }
 _CONTENT_KEYS = {"body", "content", "patch", "text"}
-_SECRET_ASSIGNMENT = re.compile(
-    r"(?i)\b(api[_-]?key|token|password|secret|authorization|cookie)\b(\s*[:=]\s*)([^\s,;]+)"
-)
-_BEARER = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}")
-_PROVIDER_KEY = re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b")
 
 
 def _digest(payload: Any) -> str:
@@ -53,18 +53,8 @@ def _digest(payload: Any) -> str:
 
 
 def _redact_text(value: str) -> str:
-    # Redact bearer credentials before generic assignments. Already-masked
-    # placeholders must survive the generic assignment pass unchanged.
-    value = _BEARER.sub("Bearer [REDACTED]", value)
-
-    def redact_assignment(match: re.Match[str]) -> str:
-        secret = match.group(3)
-        if secret == "***" or secret.casefold() == "bearer":
-            return match.group(0)
-        return f"{match.group(1)}{match.group(2)}[REDACTED]"
-
-    value = _SECRET_ASSIGNMENT.sub(redact_assignment, value)
-    return _PROVIDER_KEY.sub("[REDACTED_KEY]", value)
+    """Delegate credential scrubbing to Core; compaction/digests stay local."""
+    return _core_redact_text(value)
 
 
 def _compact_value(value: Any, *, key: str = "") -> Any:
