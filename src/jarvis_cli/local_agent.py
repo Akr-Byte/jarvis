@@ -1509,9 +1509,9 @@ def _run_single_agent(
                         )
                         result = idempotency.execute(
                             key,
-                            lambda name=call["name"], arguments=call[
-                                "arguments"
-                            ]: tools.execute(name, arguments),
+                            lambda name=call["name"], arguments=call["arguments"]: (
+                                tools.execute(name, arguments)
+                            ),
                         )
                     else:
                         result = tools.execute(call["name"], call["arguments"])

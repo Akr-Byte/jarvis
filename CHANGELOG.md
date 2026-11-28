@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
+
+
+
 ## 0.12.7
 
 ### World-class hardening (P0.7)
@@ -53,7 +61,7 @@
   to `jarvis_core.redact_text` instead of duplicating bearer/assignment/provider-key
   regexes. Existing mask behavior (`***`, `Bearer [REDACTED]`, `[REDACTED_KEY]`)
   and CLI-specific compaction/digest logic are unchanged.
-- Pin `jarvis-agent-core==0.19.0` across packaging, CI assertions, tests and docs.
+- Pin `jarvis-agent-core==0.20.0` across packaging, CI assertions, tests and docs.
 - Ignore local `.jarvis/` runtime artifacts in git.
 
 ### Patch release 0.12.6

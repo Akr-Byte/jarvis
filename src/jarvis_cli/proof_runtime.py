@@ -276,7 +276,9 @@ def _completion_audit(
             claim = (
                 "verification"
                 if kind == "test"
-                else "apply_patch" if kind == "mutation" else subject
+                else "apply_patch"
+                if kind == "mutation"
+                else subject
             )
             digest = str(record.get("digest", ""))
             proofs.append(

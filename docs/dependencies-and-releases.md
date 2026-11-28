@@ -4,7 +4,7 @@ Jarvis consumes the published `jarvis-agent-core` package from PyPI. Core owns i
 
 ## Current coordinated release
 
-Jarvis 0.12.5 consumes the immutable `jarvis-agent-core==0.19.0` release. Core 0.19.0 provides the shared inference gateway client, provider-neutral routing/runtime contracts, and shared text/value redaction. Jarvis owns local workload execution and task-level evaluation; AI Stack independently owns its own remote orchestration, persistence, telemetry and integrations. Neither application calls the other.
+Jarvis 0.12.5 consumes the immutable `jarvis-agent-core==0.20.0` release. Core 0.19.0 provides the shared inference gateway client, provider-neutral routing/runtime contracts, and shared text/value redaction. Jarvis owns local workload execution and task-level evaluation; AI Stack independently owns its own remote orchestration, persistence, telemetry and integrations. Neither application calls the other.
 
 ## Update flow
 
