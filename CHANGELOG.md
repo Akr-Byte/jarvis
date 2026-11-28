@@ -47,6 +47,14 @@
 
 ## Unreleased
 
+### Shared Core redaction (Core 0.19.0)
+
+- `execution_hardening.redact_text` and `proof_runtime._redact_text` now delegate
+  to `jarvis_core.redact_text` instead of duplicating bearer/assignment/provider-key
+  regexes. Existing mask behavior (`***`, `Bearer [REDACTED]`, `[REDACTED_KEY]`)
+  and CLI-specific compaction/digest logic are unchanged.
+- Pin `jarvis-agent-core==0.19.0` across packaging, CI assertions, tests and docs.
+
 ### Patch release 0.12.6
 
 - **Python toolcache shared library discovery**: `LD_LIBRARY_PATH` now auto-discovered from GitHub Actions Python toolcache (`$TOOLCACHE/3.10.*/x64/lib`, `$TOOLCACHE/3.12.*/x64/lib`, `$TOOLCACHE/3.13.*/x64/lib`), replacing the need for `apt-get install libpythonX-dev` on self-hosted runners
