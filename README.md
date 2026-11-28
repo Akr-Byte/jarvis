@@ -93,7 +93,7 @@ cd jarvis
 python3 -m pip install -e .
 ```
 
-Jarvis 0.12.7 consumes `jarvis-agent-core==0.19.0` from PyPI. The dependency is pinned to the exact
+Jarvis 0.12.9 consumes `jarvis-agent-core==0.19.0` from PyPI. The dependency is pinned to the exact
 Core release in `pyproject.toml`.
 
 See [docs/install.md](docs/install.md) for the complete distribution and upgrade guide.
@@ -139,7 +139,7 @@ is worth the wall-clock cost.
 
 ## Current contract line
 
-Jarvis **0.12.7** consumes the provider-neutral Jarvis Core **0.19.0** contracts. All model requests
+Jarvis **0.12.9** consumes the provider-neutral Jarvis Core **0.19.0** contracts. All model requests
 use the direct inference API; the CLI has no AI Stack remote execution mode.
 
 Jarvis Core 0.19.0 is published as an immutable PyPI release; the CLI pins that exact release so
