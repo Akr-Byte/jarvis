@@ -45,7 +45,7 @@
 - **Numeric env defaults**: an invalid `JARVIS_MAX_STEPS`/`JARVIS_TIMEOUT`
   reports a clear error instead of a traceback.
 
-## Unreleased
+## 0.12.9
 
 ### Shared Core redaction (Core 0.19.0)
 
@@ -54,6 +54,7 @@
   regexes. Existing mask behavior (`***`, `Bearer [REDACTED]`, `[REDACTED_KEY]`)
   and CLI-specific compaction/digest logic are unchanged.
 - Pin `jarvis-agent-core==0.19.0` across packaging, CI assertions, tests and docs.
+- Ignore local `.jarvis/` runtime artifacts in git.
 
 ### Patch release 0.12.6
 
