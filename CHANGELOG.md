@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Default local model and `JARVIS_MODEL` fallback are now `qwen3-30b-a3b-q6`, matching the jarvis-inference 256K-context gateway profile; README and model/installation docs are aligned. `jarvis-agent-core` remains pinned to the published 0.20.0 release.
+
 ## 0.13.0
 
 ### Changed

@@ -16,7 +16,7 @@ Jarvis owns local repository tools, permissions, approvals, sessions and task ve
 ```bash
 export INFERENCE_BASE_URL=http://<inference-host>:8080/v1
 export INFERENCE_API_KEY=<inference-secret>
-export JARVIS_MODEL=qwen3:1.7b
+export JARVIS_MODEL=qwen3-30b-a3b-q6
 
 jarvis model-doctor
 jarvis "review this repository"

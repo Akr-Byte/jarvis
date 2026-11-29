@@ -295,7 +295,7 @@ def stream_response(prompt: str, simulate: bool = False):
             "No inference endpoint configured. Set INFERENCE_BASE_URL "
             "(for example, http://inference-host:8080/v1)."
         )
-    model = os.getenv("JARVIS_MODEL", "qwen3:1.7b").strip()
+    model = os.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6").strip()
     api_key = os.getenv("INFERENCE_API_KEY", "").strip()
     if not api_key:
         raise APIError("No inference API key configured. Set INFERENCE_API_KEY.")

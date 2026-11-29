@@ -112,7 +112,7 @@ def test_resolve_local_config_ignores_legacy_api_keys(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "legacy-openai-secret")
     args = SimpleNamespace(
         provider="openai",
-        model="qwen3:1.7b",
+        model="qwen3-30b-a3b-q6",
         base_url=None,
         local_workspace=str(tmp_path),
         workspace=None,

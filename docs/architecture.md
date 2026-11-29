@@ -46,7 +46,7 @@ The supported model execution boundary is the OpenAI-compatible `jarvis-inferenc
 - `POST /v1/embeddings` for embedding requests.
 - `X-Request-ID` for correlating client requests with gateway logs.
 
-Jarvis must use the gateway API, not call Ollama directly. The gateway owns model selection validation, concurrency, queue limits, backend timeout handling and resource protection. Consumers should treat model IDs as concrete registry identifiers such as `qwen3:1.7b`, not application-specific aliases.
+Jarvis must use the gateway API, not call Ollama directly. The gateway owns model selection validation, concurrency, queue limits, backend timeout handling and resource protection. Consumers should treat model IDs as concrete registry identifiers such as `qwen3-30b-a3b-q6`, not application-specific aliases.
 
 ## Configuration
 
@@ -55,7 +55,7 @@ For standalone local work:
 ```bash
 export INFERENCE_BASE_URL=http://<inference-host>:8080/v1
 export INFERENCE_API_KEY=<inference-secret>
-export JARVIS_MODEL=qwen3:1.7b
+export JARVIS_MODEL=qwen3-30b-a3b-q6
 jarvis model-doctor
 jarvis "review this repository"
 ```

@@ -73,7 +73,7 @@ For normal local repository work, configure the dedicated inference gateway:
 ```bash
 export INFERENCE_BASE_URL=http://<inference-vm-ip>:8080/v1
 export INFERENCE_API_KEY=<your-inference-secret>
-export JARVIS_MODEL=qwen3:1.7b
+export JARVIS_MODEL=qwen3-30b-a3b-q6
 jarvis model-doctor
 jarvis "review this repository and fix the highest-impact issue"
 ```
