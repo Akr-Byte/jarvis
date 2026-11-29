@@ -5,6 +5,7 @@
 ### Added
 
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
+- CLI protocol constants now derive from `jarvis_core.protocol` with a compatibility fallback, plus a conformance suite that asserts header, version, capability, and event-schema alignment.
 
 
 
