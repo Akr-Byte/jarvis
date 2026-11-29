@@ -20,6 +20,11 @@ from urllib.request import Request, urlopen
 
 from . import __version__
 from .client import AgentClient, APIError
+from .protocol import (
+    EVENT_SCHEMA_VERSION,
+    PROTOCOL_HEADER,
+    PROTOCOL_VERSION,
+)
 from .render import EventRenderer
 
 # Auto-source .env files so callers don't need to export every variable
@@ -125,6 +130,7 @@ CLI_COMMANDS = {
     "calibrate",
     "cloud",
     "dashboard",
+    "config-doctor",
     "eval",
     "hooks",
     "ide",
@@ -785,6 +791,58 @@ def _env_float(name: str, default: float) -> float:
         ) from None
 
 
+def _configured(name: str) -> bool:
+    """Return whether an environment variable has a non-empty value."""
+    return bool(os.getenv(name, "").strip())
+
+
+def doctor_report() -> dict[str, Any]:
+    """Describe effective execution-mode configuration without exposing secrets."""
+    inference_url = os.getenv("INFERENCE_BASE_URL", "").strip()
+    remote_url = (
+        os.getenv("AI_STACK_BASE_URL", "").strip()
+        or os.getenv("JARVIS_URL", "").strip()
+    )
+    local_ready = bool(inference_url and _configured("INFERENCE_API_KEY"))
+    remote_ready = bool(remote_url and _configured("JARVIS_API_KEY"))
+    if local_ready and remote_ready:
+        mode = "local+remote"
+    elif remote_ready:
+        mode = "remote"
+    elif local_ready:
+        mode = "local"
+    else:
+        mode = "unconfigured"
+    return {
+        "version": __version__,
+        "mode": mode,
+        "protocol": {
+            "agent_version": PROTOCOL_VERSION,
+            "header": PROTOCOL_HEADER,
+            "event_schema": EVENT_SCHEMA_VERSION,
+        },
+        "local": {
+            "ready": local_ready,
+            "inference_base_url_configured": bool(inference_url),
+            "inference_api_key_configured": _configured("INFERENCE_API_KEY"),
+        },
+        "remote": {
+            "ready": remote_ready,
+            "server_url_configured": bool(remote_url),
+            "api_key_configured": _configured("JARVIS_API_KEY"),
+            "legacy_api_key_configured": _configured("AGENT_API_KEY"),
+            "cloudflare_service_token_configured": _configured(
+                "CLOUDFLARE_ACCESS_CLIENT_ID"
+            )
+            and _configured("CLOUDFLARE_ACCESS_CLIENT_SECRET"),
+        },
+        "hints": [
+            "Set INFERENCE_BASE_URL and INFERENCE_API_KEY for Flow A (local).",
+            "Set AI_STACK_BASE_URL and JARVIS_API_KEY for Flow B (remote).",
+        ],
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="jarvis",
@@ -816,6 +874,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=__version__)
     subparsers = parser.add_subparsers(dest="command")
+
+    doctor = subparsers.add_parser(
+        "config-doctor",
+        help="Report execution-mode configuration and protocol versions",
+    )
+    doctor.add_argument("--json", action="store_true", help="Emit the report as JSON")
 
     local = subparsers.add_parser(
         "local",
@@ -1021,6 +1085,28 @@ def main(argv: list[str] | None = None) -> int:
         load_project_env(getattr(args, "local_workspace", None) or Path.cwd())
     except OSError:
         pass
+    if args.command == "config-doctor":
+        report = doctor_report()
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print(f"Jarvis {report['version']} — mode: {report['mode']}")
+            print(
+                "Protocol: "
+                f"v{report['protocol']['agent_version']} "
+                f"({report['protocol']['header']}), "
+                f"event schema v{report['protocol']['event_schema']}"
+            )
+            print(
+                "Local: " + ("ready" if report["local"]["ready"] else "not configured")
+            )
+            print(
+                "Remote: "
+                + ("ready" if report["remote"]["ready"] else "not configured")
+            )
+            for hint in report["hints"]:
+                print(f"Hint: {hint}")
+        return 0
     if args.command == "self-update":
         try:
             from .update import update_binary
