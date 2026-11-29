@@ -187,7 +187,7 @@ jobs/cron and observability.
 
 ## Token-efficient runtime
 
-Core 0.19.0 provides provider-neutral primitives for bounded context construction, token/cost
+Core 0.20.0 provides provider-neutral primitives for bounded context construction, token/cost
 estimation, route budgets, adaptive routing and empirical route calibration. Jarvis keeps inference
 execution policy in the CLI, while shared efficiency and calibration contracts remain provider-neutral
 in Core.

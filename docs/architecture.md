@@ -6,7 +6,7 @@ Jarvis is a standalone, local-first coding agent. A task such as `jarvis "fix th
 
 ## Coordinated versions
 
-This release updates Jarvis to **0.12.5** and pins published `jarvis-agent-core==0.20.0`. Jarvis CLI and AI Stack are independent inference consumers; no AI Stack release or endpoint is required for Jarvis local use.
+This release updates Jarvis to **0.13.0** and pins published `jarvis-agent-core==0.20.0`. Jarvis CLI and AI Stack are independent inference consumers; no AI Stack release or endpoint is required for Jarvis local use.
 
 ## Runtime topology
 

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Corrected the development-install README to name Jarvis 0.13.0, matching the package version and current contract line.
+- Corrected active documentation to name Jarvis 0.13.0 and Core 0.20.0 consistently, replacing stale development-install, architecture, dependency-policy and release-certification references.
 - Artifact hygiene: temporary validation/soak evidence is retained for 3 days and SBOMs/release handoff artifacts for 7 days; PR runs and duplicate matrix jobs no longer upload test reports, stale artifacts were purged, and release handoffs upload only distribution files/checksums rather than whole build trees. Uploads remain best-effort so artifact quota cannot fail CI. Immutable release assets stay on GitHub Releases.
 
 ### Added
