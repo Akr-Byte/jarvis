@@ -5,8 +5,6 @@
 ### Added
 
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
-- CI artifact retention: all `upload-artifact` steps, including release
-  distributions and standalone binaries, now use a 1-day TTL.
 
 
 
