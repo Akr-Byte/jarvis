@@ -119,9 +119,12 @@ jobs:
         if: steps.release.outputs.needed == 'true'
         with:
           name: python-package-distributions-${{ steps.validated.outputs.sha }}
-          path: dist/
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
       - name: Package validated source for standalone builds
         if: steps.release.outputs.needed == 'true'
         run: git archive --format=tar.gz --output=/tmp/jarvis-source.tar.gz HEAD
@@ -131,7 +134,7 @@ jobs:
           name: validated-source-${{ steps.validated.outputs.sha }}
           path: /tmp/jarvis-source.tar.gz
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   binaries:
     name: Build standalone ${{ matrix.platform }}-${{ matrix.arch }}
@@ -177,7 +180,7 @@ jobs:
           name: binary-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/jarvis-*
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   github-release:
     name: Publish validated GitHub release

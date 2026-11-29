@@ -2,9 +2,16 @@
 
 ## 0.13.0
 
+### Changed
+
+- Artifact hygiene: temporary validation/soak evidence is retained for 3 days and SBOMs/release handoff artifacts for 7 days; PR runs and duplicate matrix jobs no longer upload test reports, stale artifacts were purged, and release handoffs upload only distribution files/checksums rather than whole build trees. Uploads remain best-effort so artifact quota cannot fail CI. Immutable release assets stay on GitHub Releases.
+
 ### Added
 
+- Remote `AgentClient` now sends a validated W3C `traceparent` and session-scoped `X-Correlation-ID` on every AI Stack request. Trace ids are stable per client session while span ids are unique per request; explicit inbound trace context takes precedence and unsafe values are dropped. `create_run` accepts an optional idempotency key for safe retries after disconnect.
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
+- CLI protocol constants now derive from `jarvis_core.protocol` with a compatibility fallback, plus a conformance suite that asserts header, version, capability, and event-schema alignment.
+- `jarvis config-doctor` reports effective local/remote execution-mode readiness and protocol versions without printing secrets.
 
 
 

@@ -4,11 +4,25 @@ from __future__ import annotations
 
 from typing import Any
 
-PROTOCOL_VERSION = 1
-MIN_SERVER_PROTOCOL_VERSION = 1
-MAX_SERVER_PROTOCOL_VERSION = 1
-EVENT_SCHEMA_VERSION = 1
-PROTOCOL_HEADER = "X-Jarvis-Protocol-Version"
+try:
+    from jarvis_core.protocol import (
+        AGENT_PROTOCOL_HEADER as PROTOCOL_HEADER,
+    )
+    from jarvis_core.protocol import (
+        AGENT_PROTOCOL_VERSION as PROTOCOL_VERSION,
+    )
+    from jarvis_core.protocol import (
+        EVENT_SCHEMA_VERSION,
+    )
+except Exception:  # pragma: no cover - compatibility fallback for older Core
+    PROTOCOL_VERSION = 1
+    MIN_SERVER_PROTOCOL_VERSION = 1
+    MAX_SERVER_PROTOCOL_VERSION = 1
+    EVENT_SCHEMA_VERSION = 1
+    PROTOCOL_HEADER = "X-Jarvis-Protocol-Version"
+else:
+    MIN_SERVER_PROTOCOL_VERSION = PROTOCOL_VERSION
+    MAX_SERVER_PROTOCOL_VERSION = PROTOCOL_VERSION
 
 
 class ProtocolError(RuntimeError):
