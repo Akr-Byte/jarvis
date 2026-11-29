@@ -84,7 +84,7 @@ def test_client_posts_authenticated_run_request():
         "protocol_version": 1,
         "task": "Fix the tests",
         "workspace": "/workspace/repo",
-        "model": "qwen3:1.7b",
+        "model": "qwen3-30b-a3b-q6",
         "conversation_id": "conversation",
         "project_id": "project",
         "allow_write": True,
@@ -1209,7 +1209,7 @@ def test_stream_response_uses_inference_gateway_directly(monkeypatch):
 
     monkeypatch.setenv("INFERENCE_BASE_URL", "http://inference:8080/v1")
     monkeypatch.setenv("INFERENCE_API_KEY", "secret")
-    monkeypatch.setenv("JARVIS_MODEL", "qwen3:1.7b")
+    monkeypatch.setenv("JARVIS_MODEL", "qwen3-30b-a3b-q6")
     monkeypatch.setattr(cli_module, "urlopen", opener)
 
     assert list(cli_module.stream_response("say hello")) == ["Hello", " world"]
@@ -1217,7 +1217,7 @@ def test_stream_response_uses_inference_gateway_directly(monkeypatch):
     assert request.full_url == "http://inference:8080/v1/chat/completions"
     assert request.get_header("Authorization") == "Bearer secret"
     assert json.loads(request.data) == {
-        "model": "qwen3:1.7b",
+        "model": "qwen3-30b-a3b-q6",
         "messages": [{"role": "user", "content": "say hello"}],
         "stream": True,
     }

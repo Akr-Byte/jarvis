@@ -105,7 +105,7 @@ Point the CLI at a running inference gateway and run a task against a repository
 ```bash
 export INFERENCE_BASE_URL=http://<inference-vm-ip>:8080/v1
 export INFERENCE_API_KEY=<your-inference-secret>
-export JARVIS_MODEL=qwen3:1.7b
+export JARVIS_MODEL=qwen3-30b-a3b-q6
 
 jarvis model-doctor
 cd /path/to/repository
@@ -159,7 +159,7 @@ UI is required for local repository work.
 ```bash
 export INFERENCE_BASE_URL=http://<inference-vm-ip>:8080/v1
 export INFERENCE_API_KEY=<your-inference-secret>
-export JARVIS_MODEL=qwen3:1.7b
+export JARVIS_MODEL=qwen3-30b-a3b-q6
 
 jarvis model-doctor
 cd /path/to/repository

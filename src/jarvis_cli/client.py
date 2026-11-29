@@ -267,7 +267,7 @@ class AgentClient:
             "protocol_version": PROTOCOL_VERSION,
             "task": task,
             "workspace": workspace,
-            "model": os.getenv("JARVIS_MODEL", "qwen3:1.7b"),
+            "model": os.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6"),
             "conversation_id": conversation_id,
             "project_id": project_id,
             "allow_write": allow_write,

@@ -183,7 +183,7 @@ def _max_steps_cap() -> int:
 
 def resolve_local_config(args: Any) -> LocalConfig:
     requested_model = (
-        getattr(args, "model", None) or os.getenv("JARVIS_MODEL") or "qwen3:1.7b"
+        getattr(args, "model", None) or os.getenv("JARVIS_MODEL") or "qwen3-30b-a3b-q6"
     )
     profile = None
     profiles = load_profiles()
