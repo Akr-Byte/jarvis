@@ -58,13 +58,13 @@ jobs:
           set -o pipefail
           python -m pytest -q --cache-clear --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1 | tee /tmp/jarvis-pytest.log
       - name: Upload pytest log on failure
-        if: failure()
+        if: failure() && matrix.python-version == '3.12' && github.event_name != 'pull_request'
         continue-on-error: true  # evidence upload is best-effort; org quota must not fail validation
         uses: actions/upload-artifact@v7
         with:
           name: pytest-log-${{ matrix.python-version }}
           path: /tmp/jarvis-pytest.log
-          retention-days: 1
+          retention-days: 3
       - run: python -m build
       - run: python -m twine check dist/*
       - name: Clean wheel installation
@@ -79,11 +79,11 @@ jobs:
         if: always()
         run: python scripts/write_certification_manifest.py certification-evidence.json
       - name: Upload certification evidence manifest
-        if: always()
+        if: always() && matrix.python-version == '3.12' && github.event_name != 'pull_request'
         continue-on-error: true  # evidence upload is best-effort; org quota must not fail validation
         uses: actions/upload-artifact@v7
         with:
-          name: certification-evidence-${{ github.sha }}-python-${{ matrix.python-version }}
+          name: certification-evidence-${{ github.sha }}
           path: certification-evidence.json
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3

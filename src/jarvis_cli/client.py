@@ -71,6 +71,7 @@ class AgentClient:
         payload: dict[str, Any] | None = None,
         *,
         timeout: float | None = None,
+        extra_headers: dict[str, str] | None = None,
     ):
         body = None
         headers = {
@@ -83,6 +84,8 @@ class AgentClient:
         trace_context = traceparent_for(self._trace_seed, explicit=self._traceparent)
         if trace_context:
             headers[TRACE_PARENT_HEADER] = trace_context
+        if extra_headers:
+            headers.update(extra_headers)
         if self._cloudflare_access_client_id or self._cloudflare_access_client_secret:
             if not (
                 self._cloudflare_access_client_id
@@ -135,8 +138,12 @@ class AgentClient:
         method: str,
         path: str,
         payload: dict[str, Any] | None = None,
+        *,
+        extra_headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        with self._request(method, path, payload) as response:
+        with self._request(
+            method, path, payload, extra_headers=extra_headers
+        ) as response:
             raw_bytes = response.read(MAX_HTTP_RESPONSE_BYTES + 1)
         if len(raw_bytes) > MAX_HTTP_RESPONSE_BYTES:
             raise APIError(
@@ -189,6 +196,7 @@ class AgentClient:
         allow_write: bool,
         project_id: str | None = None,
         client_id: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         payload = {
             "protocol_version": PROTOCOL_VERSION,
@@ -201,7 +209,8 @@ class AgentClient:
         }
         if client_id:
             payload["client_id"] = client_id
-        return self.request("POST", "/runs", payload)
+        extra = {"X-Idempotency-Key": idempotency_key} if idempotency_key else None
+        return self.request("POST", "/runs", payload, extra_headers=extra)
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return self.request("GET", f"/runs/{quote(run_id, safe='')}")

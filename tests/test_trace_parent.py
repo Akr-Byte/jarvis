@@ -71,6 +71,24 @@ def test_client_honors_valid_explicit_traceparent_and_drops_unsafe_values():
     )
 
 
+def test_create_run_can_send_idempotency_key():
+    opener, captured = _opener()
+    client = AgentClient(
+        "http://agent.test", "secret", opener=opener, trace_seed="task-7"
+    )
+
+    client.create_run(
+        "ship it",
+        workspace="/workspace/repo",
+        conversation_id="conv-1",
+        allow_write=False,
+        idempotency_key="idem-7",
+    )
+
+    assert captured["headers"]["x-idempotency-key"] == "idem-7"
+    assert captured["headers"]["traceparent"]
+
+
 def test_safe_traceparent_rejects_malformed_values():
     for value in (
         None,
