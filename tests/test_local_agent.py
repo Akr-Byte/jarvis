@@ -419,6 +419,49 @@ def test_agent_executes_tool_then_returns_final_answer(tmp_path):
     assert result == "finished"
 
 
+def test_streaming_agent_does_not_duplicate_text_and_keeps_tool_calls(tmp_path):
+    class FakeStreamingProvider:
+        def __init__(self):
+            self.calls = 0
+
+        def complete_streaming(self, messages, schemas):
+            self.calls += 1
+            if self.calls == 1:
+                yield {"type": "delta", "content": "working"}
+                yield {
+                    "type": "tool_call",
+                    "tool_call": {
+                        "id": "1",
+                        "name": "read_file",
+                        "arguments": {"path": "a.txt"},
+                    },
+                }
+                yield {"type": "final", "content": ""}
+                return
+            assert messages[-1]["role"] == "tool"
+            yield {"type": "delta", "content": "done"}
+            yield {"type": "final", "content": "done"}
+
+    (tmp_path / "a.txt").write_text("hello")
+    snapshots: list[list[dict]] = []
+    result = run_local_agent(
+        "inspect",
+        config(tmp_path, stream=True),
+        provider=FakeStreamingProvider(),
+        tools=LocalTools(config(tmp_path)),
+        checkpoint=lambda messages: snapshots.append([dict(m) for m in messages]),
+    )
+
+    assert result == "done"
+    final_messages = snapshots[-1]
+    assistant_messages = [
+        message for message in final_messages if message["role"] == "assistant"
+    ]
+    assert [message.get("content") for message in assistant_messages] == ["", "done"]
+    assert assistant_messages[0]["tool_calls"][0]["function"]["name"] == "read_file"
+    assert "working" not in json.dumps(final_messages)
+
+
 def test_verifier_requires_structured_verdict():
     verdict = _parse_verification_verdict(
         json.dumps(

@@ -6,7 +6,9 @@ import json
 import os
 import uuid
 from collections.abc import Iterator
+from dataclasses import dataclass
 from http.client import HTTPException
+from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
@@ -25,6 +27,69 @@ from .tracing import TRACE_PARENT_HEADER, safe_traceparent, traceparent_for
 
 class APIError(RuntimeError):
     """A useful error returned by the agent service or transport."""
+
+
+@dataclass
+class RemoteRunState:
+    """Resumable handle for one durable AI Stack run.
+
+    The cursor is the last observed SSE event id, not the next one; AI Stack
+    replays inclusive of ``after`` and de-duplicates by event id. Keeping the
+    foreground lease id and idempotency key with the cursor lets a different
+    process adopt the same run after a disconnect without submitting it again.
+    """
+
+    run_id: str
+    client_id: str | None = None
+    cursor: int = 0
+    idempotency_key: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.run_id:
+            raise ValueError("run_id is required")
+        if self.cursor < 0:
+            raise ValueError("cursor cannot be negative")
+
+    def advance(self, events: list[dict[str, Any]]) -> None:
+        for event in events:
+            raw_id = event.get("id")
+            if raw_id is None:
+                continue
+            try:
+                event_id = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            self.cursor = max(self.cursor, event_id)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "client_id": self.client_id,
+            "cursor": self.cursor,
+            "idempotency_key": self.idempotency_key,
+        }
+
+    @classmethod
+    def from_dict(cls, value: dict[str, Any]) -> RemoteRunState:
+        return cls(
+            run_id=str(value["run_id"]),
+            client_id=value.get("client_id"),
+            cursor=int(value.get("cursor", 0)),
+            idempotency_key=value.get("idempotency_key"),
+        )
+
+    def save(self, path: str | Path) -> Path:
+        target = Path(path).expanduser()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(self.to_dict(), handle, sort_keys=True)
+        return target
+
+    @classmethod
+    def load(cls, path: str | Path) -> RemoteRunState:
+        with Path(path).expanduser().open(encoding="utf-8") as handle:
+            return cls.from_dict(json.load(handle))
 
 
 MAX_SSE_EVENT_BYTES = max(
@@ -211,6 +276,50 @@ class AgentClient:
             payload["client_id"] = client_id
         extra = {"X-Idempotency-Key": idempotency_key} if idempotency_key else None
         return self.request("POST", "/runs", payload, extra_headers=extra)
+
+    @staticmethod
+    def run_state(
+        created: dict[str, Any],
+        *,
+        idempotency_key: str | None = None,
+    ) -> RemoteRunState:
+        """Build a resumable handle from a successful ``create_run`` response."""
+        return RemoteRunState(
+            run_id=str(created["run_id"]),
+            client_id=created.get("client_id"),
+            idempotency_key=idempotency_key,
+        )
+
+    def resume_run(
+        self,
+        state: RemoteRunState | str | dict[str, Any],
+        *,
+        persist_to: str | Path | None = None,
+    ) -> dict[str, Any]:
+        """Replay events from a saved cursor and return the refreshed run.
+
+        The caller does not need the original process, endpoint credentials, or
+        request body. AI Stack owns the durable run; this client only presents
+        its lease id and last-seen event id.
+        """
+        if isinstance(state, str):
+            run_state = RemoteRunState(run_id=state)
+        elif isinstance(state, dict):
+            run_state = RemoteRunState.from_dict(state)
+        else:
+            run_state = state
+        events = list(
+            self.stream_events(
+                run_state.run_id,
+                after=run_state.cursor,
+                client_id=run_state.client_id,
+            )
+        )
+        run = self.get_run(run_state.run_id)
+        run_state.advance(events)
+        if persist_to is not None:
+            run_state.save(persist_to)
+        return {"run": run, "events": events, "state": run_state}
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return self.request("GET", f"/runs/{quote(run_id, safe='')}")

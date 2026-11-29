@@ -8,6 +8,8 @@
 
 ### Added
 
+- `AgentClient` now exposes a stateful resume API: `RemoteRunState` persists the run id, foreground lease id, last-seen SSE event cursor and idempotency key so another process can adopt a durable run after a disconnect. `resume_run` replays from that cursor and optionally persists the advanced state.
+- `jarvis local --stream` streams model deltas through the full single-agent loop. Streaming tool calls are assembled into the same assistant message shape as non-streaming calls.
 - Remote `AgentClient` now sends a validated W3C `traceparent` and session-scoped `X-Correlation-ID` on every AI Stack request. Trace ids are stable per client session while span ids are unique per request; explicit inbound trace context takes precedence and unsafe values are dropped. `create_run` accepts an optional idempotency key for safe retries after disconnect.
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
 - CLI protocol constants now derive from `jarvis_core.protocol` with a compatibility fallback, plus a conformance suite that asserts header, version, capability, and event-schema alignment.
@@ -17,6 +19,7 @@
 
 - Release validation now uses `ruff format --check` instead of the removed `black` dependency, so the release job matches the repository formatter gate.
 - Developer and installation docs now match the shipped 0.13.0 / Core 0.20.0 contract line, use `ruff format`, and describe the SDK `AgentClient` remote path without claiming a CLI `cloud` command.
+- Local streaming no longer appends both incremental deltas and the final assembled text to the transcript, and no longer leaves `raw_assistant` unbound on the streaming path. Stale README command rows for removed remote CLI commands were corrected.
 
 ## 0.12.7
 

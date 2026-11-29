@@ -220,9 +220,10 @@ Representative commands:
 | `jarvis undo` | Undo the most recent applied patch (numbered patch stack). |
 | `jarvis doctor` | Diagnose environment, git, `rg`, workspace writability, MCP and sandbox health. |
 | `jarvis model-doctor` | Check inference gateway connectivity and model availability. |
-| `jarvis run "task"` | Start a durable remote Run via AI Stack. |
-| `jarvis cloud "task"` | Cloud execution path via AI Stack. |
+| `jarvis local --stream "task"` | Stream model deltas during a local single-agent run. |
 | `jarvis bench` | Real-workload and efficiency benchmark entry points. |
+
+Remote AI Stack runs are driven through the `AgentClient` SDK. Its `RemoteRunState` persists the run id, foreground lease id, last-seen SSE cursor and idempotency key so a new process can resume after a disconnect; the `jarvis` CLI itself remains local-only.
 
 Run `jarvis --help` for the full surface.
 
