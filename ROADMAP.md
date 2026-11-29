@@ -12,7 +12,7 @@ See [docs/world-class-readiness.md](docs/world-class-readiness.md) for the detai
 - **MEASURED** — retained benchmark data proves quality, latency and token/cost behavior.
 - **PRODUCTION-READY** — VALIDATED + MEASURED with documented operational limits and no unresolved P0/P1 reliability issue.
 
-Because private GitHub Actions currently fail before runner provisioning, current v0.8.1 work cannot advance to VALIDATED even where focused tests exist.
+Default-branch validation jobs now run on GitHub-hosted runners and pass, but a capability still advances to VALIDATED only when the full acceptance matrix and retained benchmark evidence pass.
 
 | Capability | Current maturity |
 | --- | --- |

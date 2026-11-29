@@ -18,7 +18,7 @@ jarvis-core Conventional Commit
     -> Jarvis CI + review
 ```
 
-The dependency remains pinned to the tested Core release in `pyproject.toml`. This PR advances the pin to published Core 0.19.0. `jarvis-inference` is a separately deployed HTTP service, not a Python dependency of the CLI. Verify the deployed source commit or image digest and API compatibility. A published release is required only when deploying a prebuilt release image; source-based deployments do not need a tag solely to satisfy the version reference. Future Core updates should remain reviewable and reproducible rather than widening the dependency range.
+The dependency remains pinned to the tested Core release in `pyproject.toml`. The current pin is published Core 0.20.0. `jarvis-inference` is a separately deployed HTTP service, not a Python dependency of the CLI. Verify the deployed source commit or image digest and API compatibility. A published release is required only when deploying a prebuilt release image; source-based deployments do not need a tag solely to satisfy the version reference. Future Core updates should remain reviewable and reproducible rather than widening the dependency range.
 
 ## Compatibility rule
 

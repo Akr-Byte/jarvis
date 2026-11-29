@@ -139,10 +139,11 @@ is worth the wall-clock cost.
 
 ## Current contract line
 
-Jarvis **0.12.9** consumes the provider-neutral Jarvis Core **0.19.0** contracts. All model requests
-use the direct inference API; the CLI has no AI Stack remote execution mode.
+Jarvis **0.13.0** consumes the provider-neutral Jarvis Core **0.20.0** contracts. Model requests from
+the `jarvis` CLI use the direct inference API; the SDK's `AgentClient` can drive remote AI Stack runs,
+but the CLI does not expose a remote execution command yet.
 
-Jarvis Core 0.19.0 is published as an immutable PyPI release; the CLI pins that exact release so
+Jarvis Core 0.20.0 is published as an immutable PyPI release; the CLI pins that exact release so
 Jarvis and Core can evolve independently.
 
 Jarvis is a standalone local coding agent. The agent loop and tools run on the user's machine, and all
@@ -239,7 +240,7 @@ Run `jarvis --help` for the full surface.
 
 ```bash
 python -m pip install -e . -r requirements.txt
-black --check --diff src tests
+ruff format --check src tests
 ruff check src tests --select E9,F63,F7,F82
 pytest -q --cov=. --cov-report=term-missing --cov-fail-under=70
 python -m build
