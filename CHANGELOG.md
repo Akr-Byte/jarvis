@@ -13,7 +13,9 @@
 - CLI protocol constants now derive from `jarvis_core.protocol` with a compatibility fallback, plus a conformance suite that asserts header, version, capability, and event-schema alignment.
 - `jarvis config-doctor` reports effective local/remote execution-mode readiness and protocol versions without printing secrets.
 
+### Fixed
 
+- Release validation now uses `ruff format --check` instead of the removed `black` dependency, so the release job matches the repository formatter gate.
 
 ## 0.12.7
 
