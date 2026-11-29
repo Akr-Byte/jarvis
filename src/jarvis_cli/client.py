@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 from collections.abc import Iterator
 from http.client import HTTPException
 from typing import Any
@@ -19,6 +20,7 @@ from .protocol import (
     validate_capabilities,
     validate_event,
 )
+from .tracing import TRACE_PARENT_HEADER, safe_traceparent, traceparent_for
 
 
 class APIError(RuntimeError):
@@ -44,12 +46,18 @@ class AgentClient:
         timeout: float = 30,
         stream_timeout: float = 90,
         opener=urlopen,
+        trace_seed: str | None = None,
+        traceparent: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
         self.stream_timeout = stream_timeout
         self._opener = opener
+        # One trace per CLI session; each request gets its own span. Callers
+        # can pin the seed to a task id so retries across processes stitch.
+        self._trace_seed = trace_seed or uuid.uuid4().hex
+        self._traceparent = traceparent
         self._cloudflare_access_client_id = os.getenv("CLOUDFLARE_ACCESS_CLIENT_ID")
         self._cloudflare_access_client_secret = os.getenv(
             "CLOUDFLARE_ACCESS_CLIENT_SECRET"
@@ -70,7 +78,11 @@ class AgentClient:
             "User-Agent": f"jarvis-agent-cli/{__version__}",
             "Authorization": f"Bearer {self.api_key}",
             PROTOCOL_HEADER: str(PROTOCOL_VERSION),
+            "X-Correlation-ID": self._trace_seed,
         }
+        trace_context = traceparent_for(self._trace_seed, explicit=self._traceparent)
+        if trace_context:
+            headers[TRACE_PARENT_HEADER] = trace_context
         if self._cloudflare_access_client_id or self._cloudflare_access_client_secret:
             if not (
                 self._cloudflare_access_client_id

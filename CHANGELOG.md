@@ -8,6 +8,7 @@
 
 ### Added
 
+- Remote `AgentClient` now sends a validated W3C `traceparent` and session-scoped `X-Correlation-ID` on every AI Stack request. Trace ids are stable per client session while span ids are unique per request; explicit inbound trace context takes precedence and unsafe values are dropped.
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
 - CLI protocol constants now derive from `jarvis_core.protocol` with a compatibility fallback, plus a conformance suite that asserts header, version, capability, and event-schema alignment.
 - `jarvis config-doctor` reports effective local/remote execution-mode readiness and protocol versions without printing secrets.
