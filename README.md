@@ -93,7 +93,7 @@ cd jarvis
 python3 -m pip install -e .
 ```
 
-Jarvis 0.12.9 consumes `jarvis-agent-core==0.20.0` from PyPI. The dependency is pinned to the exact
+Jarvis 0.13.0 consumes `jarvis-agent-core==0.20.0` from PyPI. The dependency is pinned to the exact
 Core release in `pyproject.toml`.
 
 See [docs/install.md](docs/install.md) for the complete distribution and upgrade guide.
