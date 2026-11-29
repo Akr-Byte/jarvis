@@ -13,7 +13,7 @@ The v0.8.1 audit additionally hardens four boundaries that matter when repositor
 - MCP stdio/HTTP transports are concurrency-safe, bounded, and strict about loopback HTTP;
 - agent-run shell commands receive a secret-minimized environment by default.
 
-These changes are **pending executable private-repository CI** while GitHub Actions jobs are unable to provision. They must not be described as production-certified until the full matrix runs.
+These changes pass the default-branch validation matrix on GitHub-hosted runners. They must not be described as production-certified until the full acceptance matrix and retained benchmark evidence pass.
 
 ## Maturity definitions
 

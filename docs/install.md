@@ -5,9 +5,11 @@ Jarvis is distributed in two forms:
 1. **PyPI package** — recommended for developer machines. Install with `pipx` or `pip` and run `jarvis` from any directory.
 2. **Standalone executable** — recommended for machines where Python is not desired. Download a release binary and run it directly.
 
-## Current release: 0.11.4
+## Current release: 0.13.0
 
-Jarvis 0.12.5 runs the agent loop and tools locally and calls `jarvis-inference` directly for model requests. The CLI has no AI Stack remote execution mode. The inference URL includes `/v1`. Jarvis pins the published `jarvis-agent-core==0.20.0` release.
+Jarvis runs the agent loop and tools locally and calls `jarvis-inference` directly for model requests. The inference URL includes `/v1`. Jarvis pins the published `jarvis-agent-core==0.20.0` release.
+
+The `AgentClient` SDK supports remote AI Stack runs with Protocol v1 headers and W3C `traceparent` propagation, but the `jarvis` CLI currently exposes only local execution; the `cloud` command is rejected with an explicit message. `config-doctor` reports effective local/remote readiness without printing secrets.
 
 Jarvis connects to the separately deployed `jarvis-inference` HTTP API; it does not install the gateway as a Python dependency. Verify the deployed gateway source commit or image digest and API compatibility. If you deploy a prebuilt GHCR image, use a published immutable tag or digest; a release is not required when building the gateway from source.
 

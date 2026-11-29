@@ -16,6 +16,7 @@
 ### Fixed
 
 - Release validation now uses `ruff format --check` instead of the removed `black` dependency, so the release job matches the repository formatter gate.
+- Developer and installation docs now match the shipped 0.13.0 / Core 0.20.0 contract line, use `ruff format`, and describe the SDK `AgentClient` remote path without claiming a CLI `cloud` command.
 
 ## 0.12.7
 
