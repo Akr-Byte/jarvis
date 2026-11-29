@@ -1,14 +1,14 @@
 # Jarvis release certification
 
-Current coordinated line: **Jarvis 0.11.3 with Jarvis Core 0.17.2**. Verify the published CLI/Core package pins, the deployed inference source commit or image digest, API compatibility, and exact commit SHA before certifying any deployment.
+Current coordinated line: **Jarvis 0.13.0 with Jarvis Core 0.20.0**. Verify the published CLI/Core package pins, the deployed inference source commit or image digest, API compatibility, and exact commit SHA before certifying any deployment.
 
 ## Automated gates
 
 - Python 3.10, 3.12 and 3.13 validation;
-- black and critical Ruff checks;
+- `ruff format --check` and critical Ruff checks;
 - pytest with the 70% coverage floor;
 - package build and clean-wheel installation;
-- immutable Core 0.17.2 release/checksum verification;
+- immutable Core 0.20.0 release/checksum verification;
 - cross-repository Core protocol conformance;
 - real-repository benchmark harness;
 - adversarial prompt-injection and secret-canary regression coverage;

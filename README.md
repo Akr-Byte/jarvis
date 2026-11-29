@@ -93,7 +93,7 @@ cd jarvis
 python3 -m pip install -e .
 ```
 
-Jarvis 0.12.9 consumes `jarvis-agent-core==0.20.0` from PyPI. The dependency is pinned to the exact
+Jarvis 0.13.0 consumes `jarvis-agent-core==0.20.0` from PyPI. The dependency is pinned to the exact
 Core release in `pyproject.toml`.
 
 See [docs/install.md](docs/install.md) for the complete distribution and upgrade guide.
@@ -187,7 +187,7 @@ jobs/cron and observability.
 
 ## Token-efficient runtime
 
-Core 0.19.0 provides provider-neutral primitives for bounded context construction, token/cost
+Core 0.20.0 provides provider-neutral primitives for bounded context construction, token/cost
 estimation, route budgets, adaptive routing and empirical route calibration. Jarvis keeps inference
 execution policy in the CLI, while shared efficiency and calibration contracts remain provider-neutral
 in Core.
