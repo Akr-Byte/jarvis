@@ -2,6 +2,10 @@
 
 ## 0.13.0
 
+### Changed
+
+- CI evidence-artifact uploads are best-effort: an exhausted organization artifact storage quota can no longer fail a validation run. Retention remains organization-configured.
+
 ### Added
 
 - CLI protocol v1 alignment with Core 0.20.0 contracts (negotiation/header/capability helpers) and preparation for full Flow A-F end-to-end coverage.
