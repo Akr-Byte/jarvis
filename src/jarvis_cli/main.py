@@ -889,6 +889,11 @@ def build_parser() -> argparse.ArgumentParser:
     local.add_argument("--provider", choices=("openai",))
     local.add_argument("--base-url", help="Remote model API base URL")
     local.add_argument("--model", help="Remote model identifier")
+    local.add_argument(
+        "--stream",
+        action="store_true",
+        help="Stream model deltas to stderr during local single-agent runs",
+    )
     local.add_argument("--workspace", dest="local_workspace")
     local.add_argument(
         "--file",

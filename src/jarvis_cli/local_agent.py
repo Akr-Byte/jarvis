@@ -1359,32 +1359,41 @@ def _run_single_agent(
             model=config.model,
             input_tokens=turn_input,
         )
+        raw_assistant: Any = None
         try:
             if stream:
-                streaming_events: list[dict[str, Any]] = []
+                # ``final`` carries the full assembled text; deltas are
+                # incremental and must not be added again or the answer is
+                # duplicated in the conversation history.
+                text = ""
+                calls: list[dict[str, Any]] = []
                 for event in provider.complete_streaming(messages, active_schemas):
-                    streaming_events.append(event)
-                # Process streaming events: yield deltas, accumulate final result
-                text_parts: list[str] = []
-                tool_calls_collected: list[dict[str, Any]] = []
-                for event in streaming_events:
-                    if event["type"] == "delta":
-                        text_parts.append(event["content"] or "")
-                        if event.get("tool_calls"):
-                            tool_calls_collected.extend(event["tool_calls"])
-                    elif event["type"] == "final":
-                        text_parts.append(event["content"] or "")
-                        # Store the final result messages for later accumulation
-                        if event.get("usage"):
-                            pass  # usage recorded below
-                    elif event["type"] == "tool_call":
-                        tool_calls_collected.append(event["tool_call"])
-                    elif event["type"] == "usage":
-                        pass  # usage recorded below
-                    elif event["type"] == "error":
-                        raise APIError(event["content"])
-                text = "".join(text_parts)
-                calls = tool_calls_collected
+                    kind = event.get("type")
+                    if kind == "delta":
+                        continue
+                    if kind == "final":
+                        text = event.get("content") or ""
+                    elif kind == "tool_call":
+                        calls.append(event["tool_call"])
+                    elif kind == "error":
+                        raise APIError(
+                            event.get("content") or "Streaming model call failed"
+                        )
+                raw_assistant = {
+                    "role": "assistant",
+                    "content": text,
+                    "tool_calls": [
+                        {
+                            "id": call["id"],
+                            "type": "function",
+                            "function": {
+                                "name": call["name"],
+                                "arguments": json.dumps(call["arguments"]),
+                            },
+                        }
+                        for call in calls
+                    ],
+                }
             else:
                 text, calls, raw_assistant = provider.complete(messages, active_schemas)
         except BaseException as exc:
@@ -1746,6 +1755,7 @@ class _LocalAgentBackend:
         summary = _run_single_agent(
             role_task,
             role_config,
+            stream=role_config.stream,
             provider=role_provider,
             tools=role_tools,
             ledger=self.ledger,
@@ -1792,6 +1802,7 @@ def run_local_agent(
         return _run_single_agent(
             task,
             config,
+            stream=config.stream,
             provider=provider,
             tools=tools,
             ledger=ledger,
