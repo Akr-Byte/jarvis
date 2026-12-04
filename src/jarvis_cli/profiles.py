@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 from pathlib import Path
 
@@ -20,17 +22,19 @@ from jarvis_core import (
 
 
 def default_profiles_path() -> Path:
-    configured = os.getenv("JARVIS_MODELS_FILE")
+    configured = jarvis_config.getenv("JARVIS_MODELS_FILE")
     if configured:
         return Path(configured).expanduser()
-    config = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    config = Path(jarvis_config.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
     return config / "jarvis/models.toml"
 
 
 def _local_model_base_url(provider: str) -> str:
     """Return the dedicated inference gateway for local profiles."""
     if provider in {"jarvis-inference", "openai", "local"}:
-        return os.getenv("INFERENCE_BASE_URL") or os.getenv("JARVIS_BASE_URL", "")
+        return jarvis_config.getenv("INFERENCE_BASE_URL") or jarvis_config.getenv(
+            "JARVIS_BASE_URL", ""
+        )
     return ""
 
 
@@ -83,7 +87,7 @@ def profile_api_key_env(name: str, path: str | Path | None = None) -> str | None
 
 
 def benchmark_path() -> Path:
-    configured = os.getenv("JARVIS_BENCHMARK_FILE")
+    configured = jarvis_config.getenv("JARVIS_BENCHMARK_FILE")
     if configured:
         return Path(configured).expanduser()
     return default_profiles_path().with_name("benchmarks.json")

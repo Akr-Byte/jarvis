@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 import json
@@ -20,7 +22,7 @@ def configure_otel(service: str = "jarvis-cli") -> None:
     global _OTEL_CONFIGURED
     if _OTEL_CONFIGURED:
         return
-    endpoint = os.getenv("JARVIS_OTEL_ENDPOINT") or os.getenv(
+    endpoint = jarvis_config.getenv("JARVIS_OTEL_ENDPOINT") or jarvis_config.getenv(
         "OTEL_EXPORTER_OTLP_ENDPOINT"
     )
     if not endpoint:
@@ -66,7 +68,7 @@ class RouteObservation:
 
 class CalibrationStore:
     def __init__(self, path: str | Path | None = None) -> None:
-        configured = path or os.getenv("JARVIS_CALIBRATION_FILE")
+        configured = path or jarvis_config.getenv("JARVIS_CALIBRATION_FILE")
         self.path = (
             Path(configured).expanduser()
             if configured
@@ -139,7 +141,7 @@ class Telemetry:
     def __init__(self, service: str = "jarvis-cli") -> None:
         self.service = service
         configure_otel(service)
-        path = os.getenv("JARVIS_OTEL_JSONL")
+        path = jarvis_config.getenv("JARVIS_OTEL_JSONL")
         self.path = (
             Path(path).expanduser()
             if path

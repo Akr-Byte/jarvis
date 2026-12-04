@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from contextvars import ContextVar
 from dataclasses import dataclass
 import json
@@ -262,7 +264,9 @@ def install_patch_guard() -> None:
         discovered_token = _DISCOVERED.set(discovered)
         before = set(_git(workspace, "diff", "--name-only").splitlines())
         try:
-            plan_pill = os.getenv("JARVIS_MUTATION_PLAN_PILL", "true").casefold() in {
+            plan_pill = jarvis_config.getenv(
+                "JARVIS_MUTATION_PLAN_PILL", "true"
+            ).casefold() in {
                 "1",
                 "true",
                 "yes",

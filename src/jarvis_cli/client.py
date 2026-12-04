@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import json
 import os
 import uuid
@@ -94,11 +96,11 @@ class RemoteRunState:
 
 MAX_SSE_EVENT_BYTES = max(
     16_384,
-    int(os.getenv("JARVIS_MAX_SSE_EVENT_BYTES", "1048576")),
+    int(jarvis_config.getenv("JARVIS_MAX_SSE_EVENT_BYTES", "1048576")),
 )
 MAX_HTTP_RESPONSE_BYTES = max(
     65_536,
-    int(os.getenv("JARVIS_MAX_HTTP_RESPONSE_BYTES", "4194304")),
+    int(jarvis_config.getenv("JARVIS_MAX_HTTP_RESPONSE_BYTES", "4194304")),
 )
 
 
@@ -123,8 +125,10 @@ class AgentClient:
         # can pin the seed to a task id so retries across processes stitch.
         self._trace_seed = trace_seed or uuid.uuid4().hex
         self._traceparent = traceparent
-        self._cloudflare_access_client_id = os.getenv("CLOUDFLARE_ACCESS_CLIENT_ID")
-        self._cloudflare_access_client_secret = os.getenv(
+        self._cloudflare_access_client_id = jarvis_config.getenv(
+            "CLOUDFLARE_ACCESS_CLIENT_ID"
+        )
+        self._cloudflare_access_client_secret = jarvis_config.getenv(
             "CLOUDFLARE_ACCESS_CLIENT_SECRET"
         )
         self._capabilities: dict[str, Any] | None = None
@@ -267,7 +271,7 @@ class AgentClient:
             "protocol_version": PROTOCOL_VERSION,
             "task": task,
             "workspace": workspace,
-            "model": os.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6"),
+            "model": jarvis_config.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6"),
             "conversation_id": conversation_id,
             "project_id": project_id,
             "allow_write": allow_write,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 from urllib.parse import urlparse
 
@@ -101,7 +103,7 @@ def install_v07_routing() -> None:
 
         # No trustworthy measurements yet: keep simple tasks local when possible;
         # complex/high-risk tasks may use the registry's stronger default/remote route.
-        mode = os.getenv("JARVIS_HYBRID_ROUTING", "auto").casefold()
+        mode = jarvis_config.getenv("JARVIS_HYBRID_ROUTING", "auto").casefold()
         if mode != "off" and _difficulty(task) < 0.55:
             local = [profile for profile in candidates if _is_local(profile)]
             if local:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 
 
@@ -19,7 +21,7 @@ class SecretStore:
 
     def get(self, name: str, *, environment: str | None = None) -> str | None:
         env_name = environment or name
-        value = os.getenv(env_name)
+        value = jarvis_config.getenv(env_name)
         if value:
             return value
         return self._keyring().get_password(self.service, name)

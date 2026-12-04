@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -75,7 +77,7 @@ def _terminate_process_tree(pid: int, *, grace_seconds: float = 3.0) -> None:
 
 class JobStore:
     def __init__(self, path: str | Path | None = None) -> None:
-        configured = path or os.getenv("JARVIS_JOBS_DB")
+        configured = path or jarvis_config.getenv("JARVIS_JOBS_DB")
         self.path = (
             Path(configured).expanduser()
             if configured

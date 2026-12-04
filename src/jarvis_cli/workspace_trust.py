@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import hashlib
 import json
 import os
@@ -19,10 +21,12 @@ _EXECUTABLE_CONFIG = (
 
 
 def trust_file() -> Path:
-    configured = os.getenv("JARVIS_TRUST_FILE")
+    configured = jarvis_config.getenv("JARVIS_TRUST_FILE")
     if configured:
         return Path(configured).expanduser().resolve()
-    root = Path(os.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))).expanduser()
+    root = Path(
+        jarvis_config.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))
+    ).expanduser()
     return root / "jarvis" / "trusted-workspaces.json"
 
 
@@ -142,7 +146,7 @@ def _write(payload: dict[str, Any]) -> Path:
 
 
 def is_workspace_trusted(workspace: str | Path) -> bool:
-    override = os.getenv("JARVIS_TRUST_WORKSPACE", "").strip().casefold()
+    override = jarvis_config.getenv("JARVIS_TRUST_WORKSPACE", "").strip().casefold()
     if override in {"1", "true", "yes", "on"}:
         return True
     current = workspace_identity(workspace)

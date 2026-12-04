@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import dataclass, replace
 import os
 from pathlib import Path
@@ -258,7 +260,7 @@ class LegacyCloudWorker:
 
     @staticmethod
     def _git_hosts() -> set[str]:
-        raw = os.getenv("JARVIS_CLOUD_GIT_ALLOW_HOSTS", "")
+        raw = jarvis_config.getenv("JARVIS_CLOUD_GIT_ALLOW_HOSTS", "")
         return {value.strip().casefold() for value in raw.split(",") if value.strip()}
 
     @staticmethod
@@ -359,7 +361,7 @@ class LegacyCloudWorker:
             )
         root = (
             Path(
-                os.getenv(
+                jarvis_config.getenv(
                     "JARVIS_CLOUD_WORKSPACE_ROOT",
                     str(Path.home() / ".local/state/jarvis/cloud-workspaces"),
                 )
@@ -563,7 +565,9 @@ class LegacyCloudWorker:
             if (
                 prepared is not None
                 and prepared.ephemeral
-                and os.getenv("JARVIS_CLOUD_PRESERVE_WORKSPACES", "0").casefold()
+                and jarvis_config.getenv(
+                    "JARVIS_CLOUD_PRESERVE_WORKSPACES", "0"
+                ).casefold()
                 not in {"1", "true", "yes", "on"}
             ):
                 shutil.rmtree(prepared.path, ignore_errors=True)

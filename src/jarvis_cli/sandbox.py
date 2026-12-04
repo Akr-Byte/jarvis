@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,8 +48,10 @@ class SandboxPolicy:
         sandbox = data.get("sandbox", {}) if isinstance(data, dict) else {}
         network = sandbox.get("network", {}) if isinstance(sandbox, dict) else {}
         filesystem = sandbox.get("filesystem", {}) if isinstance(sandbox, dict) else {}
-        mode = os.getenv("JARVIS_SANDBOX", str(sandbox.get("mode", "auto"))).lower()
-        network_mode = os.getenv(
+        mode = jarvis_config.getenv(
+            "JARVIS_SANDBOX", str(sandbox.get("mode", "auto"))
+        ).lower()
+        network_mode = jarvis_config.getenv(
             "JARVIS_NETWORK", str(network.get("mode", "deny"))
         ).lower()
         hosts = network.get("allow", [])

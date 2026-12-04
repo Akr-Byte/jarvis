@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 from urllib.parse import urlparse
 
@@ -50,7 +52,7 @@ def sanitized_subprocess_env(
     """
     allowed = {
         item.strip()
-        for item in os.getenv(allow_variable, "").split(",")
+        for item in jarvis_config.getenv(allow_variable, "").split(",")
         if item.strip()
     }
     result: dict[str, str] = {}

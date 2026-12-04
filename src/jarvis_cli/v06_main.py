@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import argparse
 import json
 import os
@@ -37,8 +39,8 @@ def _provider_options(parser: argparse.ArgumentParser) -> None:
 def _remote_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--server",
-        default=os.getenv("AI_STACK_BASE_URL")
-        or os.getenv("JARVIS_URL", "http://127.0.0.1:8000"),
+        default=jarvis_config.getenv("AI_STACK_BASE_URL")
+        or jarvis_config.getenv("JARVIS_URL", "http://127.0.0.1:8000"),
     )
     parser.add_argument("--server-api-key-env", default="AI_STACK_API_KEY")
 
@@ -246,7 +248,7 @@ def _run_jobs(args: argparse.Namespace) -> int:
 
 
 def _server_key(args: argparse.Namespace) -> str:
-    value = os.getenv(args.server_api_key_env, "")
+    value = jarvis_config.getenv(args.server_api_key_env, "")
     if not value:
         raise APIError(f"No Server API key configured in {args.server_api_key_env}.")
     return value

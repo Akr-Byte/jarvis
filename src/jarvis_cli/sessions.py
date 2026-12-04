@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -13,10 +15,10 @@ from typing import Any
 
 
 def default_session_db() -> Path:
-    configured = os.getenv("JARVIS_SESSION_DB")
+    configured = jarvis_config.getenv("JARVIS_SESSION_DB")
     if configured:
         return Path(configured).expanduser()
-    state = Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
+    state = Path(jarvis_config.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
     return state / "jarvis/sessions.sqlite3"
 
 

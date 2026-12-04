@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import os
 import shutil
 import sys
@@ -15,7 +17,7 @@ def _supports_ansi(stream=None) -> bool:
     stream = stream or sys.stderr
     return (
         bool(getattr(stream, "isatty", lambda: False)())
-        and os.getenv("TERM", "") != "dumb"
+        and jarvis_config.getenv("TERM", "") != "dumb"
     )
 
 

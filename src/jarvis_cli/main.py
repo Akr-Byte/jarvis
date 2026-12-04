@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import argparse
 import atexit
 import json
@@ -78,7 +80,7 @@ def _global_env_paths() -> list[Path]:
     home_jarvis_env = Path.home() / ".jarvis" / ".env"
     if home_jarvis_env.exists():
         paths.append(home_jarvis_env)
-    configured = os.getenv("JARVIS_GLOBAL_ENV")
+    configured = jarvis_config.getenv("JARVIS_GLOBAL_ENV")
     if configured and Path(configured).exists():
         paths.append(Path(configured))
     return paths
@@ -192,10 +194,10 @@ _EDIT_INTENT = re.compile(
 
 
 def _history_path() -> Path:
-    configured = os.getenv("JARVIS_HISTORY_FILE")
+    configured = jarvis_config.getenv("JARVIS_HISTORY_FILE")
     if configured:
         return Path(configured).expanduser()
-    state_home = os.getenv("XDG_STATE_HOME")
+    state_home = jarvis_config.getenv("XDG_STATE_HOME")
     base = Path(state_home).expanduser() if state_home else Path.home() / ".local/state"
     return base / "jarvis/history"
 
@@ -289,14 +291,14 @@ def stream_response(prompt: str, simulate: bool = False):
         yield from simulated_stream(prompt)
         return
 
-    base_url = os.getenv("INFERENCE_BASE_URL", "").strip().rstrip("/")
+    base_url = jarvis_config.getenv("INFERENCE_BASE_URL", "").strip().rstrip("/")
     if not base_url:
         raise APIError(
             "No inference endpoint configured. Set INFERENCE_BASE_URL "
             "(for example, http://inference-host:8080/v1)."
         )
-    model = os.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6").strip()
-    api_key = os.getenv("INFERENCE_API_KEY", "").strip()
+    model = jarvis_config.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6").strip()
+    api_key = jarvis_config.getenv("INFERENCE_API_KEY", "").strip()
     if not api_key:
         raise APIError("No inference API key configured. Set INFERENCE_API_KEY.")
     headers = {
@@ -768,7 +770,7 @@ def normalize_argv(argv: list[str], commands: set[str]) -> list[str]:
 
 
 def _env_int(name: str, default: int) -> int:
-    raw = os.getenv(name, "").strip()
+    raw = jarvis_config.getenv(name, "").strip()
     if not raw:
         return default
     try:
@@ -780,7 +782,7 @@ def _env_int(name: str, default: int) -> int:
 
 
 def _env_float(name: str, default: float) -> float:
-    raw = os.getenv(name, "").strip()
+    raw = jarvis_config.getenv(name, "").strip()
     if not raw:
         return default
     try:
@@ -793,15 +795,15 @@ def _env_float(name: str, default: float) -> float:
 
 def _configured(name: str) -> bool:
     """Return whether an environment variable has a non-empty value."""
-    return bool(os.getenv(name, "").strip())
+    return bool(jarvis_config.getenv(name, "").strip())
 
 
 def doctor_report() -> dict[str, Any]:
     """Describe effective execution-mode configuration without exposing secrets."""
-    inference_url = os.getenv("INFERENCE_BASE_URL", "").strip()
+    inference_url = jarvis_config.getenv("INFERENCE_BASE_URL", "").strip()
     remote_url = (
-        os.getenv("AI_STACK_BASE_URL", "").strip()
-        or os.getenv("JARVIS_URL", "").strip()
+        jarvis_config.getenv("AI_STACK_BASE_URL", "").strip()
+        or jarvis_config.getenv("JARVIS_URL", "").strip()
     )
     local_ready = bool(inference_url and _configured("INFERENCE_API_KEY"))
     remote_ready = bool(remote_url and _configured("JARVIS_API_KEY"))

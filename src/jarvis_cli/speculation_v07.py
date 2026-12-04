@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from concurrent.futures import FIRST_COMPLETED, CancelledError, ThreadPoolExecutor, wait
 import os
 from threading import Event
@@ -57,7 +59,7 @@ def install_safe_speculation() -> None:
     base_run = local_agent._LocalAgentBackend.run
 
     def run(self, *, role: str, task: str, context, max_output_tokens: int):
-        enabled = os.getenv("JARVIS_SPECULATIVE", "auto").casefold() != "off"
+        enabled = jarvis_config.getenv("JARVIS_SPECULATIVE", "auto").casefold() != "off"
         if role != "explorer" or not enabled or not should_speculate(task):
             return base_run(
                 self,

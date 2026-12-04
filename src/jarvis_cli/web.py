@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import ipaddress
 import json
 import os
@@ -73,7 +75,7 @@ def _safe_urlopen(request: Request, *, timeout: float):
 
 
 def search_web(query: str, *, limit: int = 8, opener=urlopen) -> dict[str, Any]:
-    endpoint = os.getenv("JARVIS_SEARCH_URL", "").rstrip("/")
+    endpoint = jarvis_config.getenv("JARVIS_SEARCH_URL", "").rstrip("/")
     if not endpoint:
         raise APIError(
             "Web search is not configured. Set JARVIS_SEARCH_URL to a "

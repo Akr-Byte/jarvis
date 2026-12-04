@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
@@ -268,7 +270,9 @@ def should_multi_agent(task: str) -> bool:
 
 def should_speculate(task: str) -> bool:
     complexity, uncertainty, risk = _difficulty(task)
-    pressure = max(0.0, min(1.0, float(os.getenv("JARVIS_TOKEN_PRESSURE", "0") or 0)))
+    pressure = max(
+        0.0, min(1.0, float(jarvis_config.getenv("JARVIS_TOKEN_PRESSURE", "0") or 0))
+    )
     return (
         pressure < 0.80 and 0.45 * complexity + 0.40 * uncertainty + 0.15 * risk >= 0.55
     )
@@ -400,7 +404,7 @@ def install_efficiency_runtime() -> None:
         if (
             role == "explorer"
             and should_speculate(task)
-            and os.getenv("JARVIS_SPECULATIVE", "auto").casefold() != "off"
+            and jarvis_config.getenv("JARVIS_SPECULATIVE", "auto").casefold() != "off"
         ):
 
             def candidate(index: int):
@@ -462,7 +466,7 @@ def install_efficiency_runtime() -> None:
         # exploring, so it activates only when adaptive agents are opt-in.
         adaptive = bool(
             config.multi_agent
-            or os.getenv("JARVIS_ADAPTIVE_AGENTS", "false").casefold()
+            or jarvis_config.getenv("JARVIS_ADAPTIVE_AGENTS", "false").casefold()
             in {"1", "true", "yes"}
         )
         try:
@@ -488,7 +492,9 @@ def install_efficiency_runtime() -> None:
                     )
                     + "\nBefore mutation, scope edits to evidence-justified files/symbols. Prefer impact-linked tests first, then broaden verification when risk requires it."
                 )
-                if os.getenv("JARVIS_DYNAMIC_ESCALATION", "1").casefold() not in {
+                if jarvis_config.getenv(
+                    "JARVIS_DYNAMIC_ESCALATION", "1"
+                ).casefold() not in {
                     "0",
                     "false",
                     "off",
@@ -515,7 +521,9 @@ def install_efficiency_runtime() -> None:
             )
 
             cleanup_note = ""
-            threshold = max(3, int(os.getenv("JARVIS_PATCH_MINIMIZE_FILES", "8")))
+            threshold = max(
+                3, int(jarvis_config.getenv("JARVIS_PATCH_MINIMIZE_FILES", "8"))
+            )
             if config.allow_edits and len(state.changed_files) >= threshold:
                 cleanup_config = replace(
                     config, multi_agent=False, max_steps=min(config.max_steps, 6)

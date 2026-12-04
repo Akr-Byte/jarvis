@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import json
 import os
 import subprocess
@@ -62,7 +64,7 @@ class HookResult:
 
 def user_hooks_path() -> Path:
     config_root = Path(
-        os.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))
+        jarvis_config.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))
     ).expanduser()
     return config_root / "jarvis" / "hooks.toml"
 

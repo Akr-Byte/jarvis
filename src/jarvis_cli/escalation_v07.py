@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import replace
 import json
 import os
@@ -41,7 +43,7 @@ def _remote_escalation_config(config):
     opt-in, escalation still activates independent multi-agent verification on
     the current/local model family.
     """
-    if os.getenv("JARVIS_ALLOW_REMOTE_ESCALATION", "0").casefold() not in {
+    if jarvis_config.getenv("JARVIS_ALLOW_REMOTE_ESCALATION", "0").casefold() not in {
         "1",
         "true",
         "yes",
@@ -50,7 +52,7 @@ def _remote_escalation_config(config):
         return config
     from .profiles import load_profiles, profile_api_key_env
 
-    preferred = os.getenv("JARVIS_ESCALATION_PROFILE", "").strip()
+    preferred = jarvis_config.getenv("JARVIS_ESCALATION_PROFILE", "").strip()
     profiles = [
         profile
         for profile in load_profiles().list()
@@ -69,7 +71,7 @@ def _remote_escalation_config(config):
         if profile.provider.casefold() == "anthropic"
         else "OPENAI_API_KEY"
     )
-    api_key = os.getenv(key_env, "")
+    api_key = jarvis_config.getenv(key_env, "")
     if not api_key:
         return config
     return replace(
@@ -92,7 +94,7 @@ def install_failure_escalation() -> None:
     def run(task: str, config, **kwargs):
         initial_multi = bool(config.multi_agent)
         result = base_run(task, config, **kwargs)
-        if initial_multi or os.getenv(
+        if initial_multi or jarvis_config.getenv(
             "JARVIS_ESCALATE_ON_FAILURE", "0"
         ).casefold() not in {
             "1",

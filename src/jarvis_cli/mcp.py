@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import atexit
 import json
 import os
@@ -28,7 +30,7 @@ from .process_env import sanitized_subprocess_env
 
 MAX_MCP_RESPONSE_BYTES = max(
     65_536,
-    int(os.getenv("JARVIS_MAX_MCP_RESPONSE_BYTES", "4194304")),
+    int(jarvis_config.getenv("JARVIS_MAX_MCP_RESPONSE_BYTES", "4194304")),
 )
 MAX_MCP_ERROR_BYTES = 4_096
 
@@ -517,10 +519,10 @@ class HTTPMCPClient:
 
 
 def default_mcp_config_path() -> Path:
-    configured = os.getenv("JARVIS_MCP_CONFIG")
+    configured = jarvis_config.getenv("JARVIS_MCP_CONFIG")
     if configured:
         return Path(configured).expanduser()
-    base = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    base = Path(jarvis_config.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
     return base / "jarvis/mcp.toml"
 
 
@@ -557,4 +559,4 @@ def load_mcp_config(
 
 def oauth_token(config: MCPServerConfig) -> str | None:
     env = f"JARVIS_MCP_{config.name.upper().replace('-', '_')}_TOKEN"
-    return os.getenv(env)
+    return jarvis_config.getenv(env)

@@ -7,6 +7,8 @@ CLI remains independently installable without Docker or the server package.
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import json
 import os
 import re
@@ -178,12 +180,14 @@ def _max_steps_cap() -> int:
     previously silent and undocumented, so advice to "raise --max-steps"
     failed above 100. Set ``JARVIS_MAX_STEPS_CAP`` to raise it deliberately.
     """
-    return max(1, int(os.getenv("JARVIS_MAX_STEPS_CAP", "100")))
+    return max(1, int(jarvis_config.getenv("JARVIS_MAX_STEPS_CAP", "100")))
 
 
 def resolve_local_config(args: Any) -> LocalConfig:
     requested_model = (
-        getattr(args, "model", None) or os.getenv("JARVIS_MODEL") or "qwen3-30b-a3b-q6"
+        getattr(args, "model", None)
+        or jarvis_config.getenv("JARVIS_MODEL")
+        or "qwen3-30b-a3b-q6"
     )
     profile = None
     profiles = load_profiles()
@@ -211,7 +215,7 @@ def resolve_local_config(args: Any) -> LocalConfig:
     provider = (
         (profile.provider if profile else None)
         or getattr(args, "provider", None)
-        or os.getenv("JARVIS_PROVIDER")
+        or jarvis_config.getenv("JARVIS_PROVIDER")
         or "openai"
     ).lower()
     if provider != "openai":
@@ -230,9 +234,10 @@ def resolve_local_config(args: Any) -> LocalConfig:
         raise APIError("No model configured. Pass --model or set JARVIS_MODEL.")
 
     base_url = (
-        getattr(args, "base_url", None) or os.getenv("INFERENCE_BASE_URL", "").strip()
+        getattr(args, "base_url", None)
+        or jarvis_config.getenv("INFERENCE_BASE_URL", "").strip()
     )
-    api_key = os.getenv("INFERENCE_API_KEY", "").strip()
+    api_key = jarvis_config.getenv("INFERENCE_API_KEY", "").strip()
 
     if not base_url:
         raise APIError(
@@ -260,29 +265,33 @@ def resolve_local_config(args: Any) -> LocalConfig:
         max_steps=max(1, min(int(args.max_steps), _max_steps_cap())),
         timeout=max(10.0, float(args.timeout)),
         run_timeout_seconds=max(
-            0.0, float(os.getenv("JARVIS_RUN_TIMEOUT_SECONDS", "3600"))
+            0.0, float(jarvis_config.getenv("JARVIS_RUN_TIMEOUT_SECONDS", "3600"))
         ),
         multi_agent=bool(
             getattr(args, "multi_agent", False)
-            or os.getenv("JARVIS_MULTI_AGENT", "").lower() in {"1", "true", "yes"}
+            or jarvis_config.getenv("JARVIS_MULTI_AGENT", "").lower()
+            in {"1", "true", "yes"}
             or (
-                os.getenv("JARVIS_ADAPTIVE_AGENTS", "false").lower()
+                jarvis_config.getenv("JARVIS_ADAPTIVE_AGENTS", "false").lower()
                 in {"1", "true", "yes"}
                 and classify_request(
                     str(getattr(args, "task", "") or "")
                 ).needs_multi_agent
             )
         ),
-        max_input_tokens=max(4_000, int(os.getenv("JARVIS_MAX_INPUT_TOKENS", "48000"))),
+        max_input_tokens=max(
+            4_000, int(jarvis_config.getenv("JARVIS_MAX_INPUT_TOKENS", "48000"))
+        ),
         max_output_tokens=max(
-            1_000, int(os.getenv("JARVIS_MAX_OUTPUT_TOKENS", "24000"))
+            1_000, int(jarvis_config.getenv("JARVIS_MAX_OUTPUT_TOKENS", "24000"))
         ),
         # Qwen3-family thinking mode is unusable on CPU (burns ~3k tokens of
         # budget per turn with no answer). Opt in explicitly via JARVIS_THINK.
-        think=os.getenv("JARVIS_THINK", "false").strip().lower()
+        think=jarvis_config.getenv("JARVIS_THINK", "false").strip().lower()
         in {"1", "true", "yes"},
         stream=bool(getattr(args, "stream", False))
-        or os.getenv("JARVIS_STREAM", "").strip().lower() in {"1", "true", "yes"},
+        or jarvis_config.getenv("JARVIS_STREAM", "").strip().lower()
+        in {"1", "true", "yes"},
     )
 
 
@@ -311,7 +320,7 @@ def requires_web_search(task: str) -> bool:
 
 def web_search_ready() -> bool:
     """Local web_search needs a SearXNG endpoint (JARVIS_SEARCH_URL)."""
-    return bool(os.getenv("JARVIS_SEARCH_URL"))
+    return bool(jarvis_config.getenv("JARVIS_SEARCH_URL"))
 
 
 def _ready_schemas(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -804,7 +813,7 @@ def build_model_provider(config: LocalConfig):
     primary = ModelProvider(config)
     names = [
         item.strip()
-        for item in os.getenv("JARVIS_FALLBACK_PROFILES", "").split(",")
+        for item in jarvis_config.getenv("JARVIS_FALLBACK_PROFILES", "").split(",")
         if item.strip()
     ]
     if not names:
@@ -1668,7 +1677,7 @@ class _LocalAgentBackend:
         """Resolve an optional per-role profile from trusted local configuration."""
 
         try:
-            routes = json.loads(os.getenv("JARVIS_ROLE_MODELS", "{}"))
+            routes = json.loads(jarvis_config.getenv("JARVIS_ROLE_MODELS", "{}"))
         except json.JSONDecodeError:
             routes = {}
         profile_name = routes.get(role) if isinstance(routes, dict) else None

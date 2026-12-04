@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import hashlib
 import json
 import logging
@@ -95,11 +97,11 @@ def _compact_detail(value: str) -> str:
 
 
 def proof_root(workspace: str | Path) -> Path:
-    configured = os.getenv("JARVIS_PROOF_DIR")
+    configured = jarvis_config.getenv("JARVIS_PROOF_DIR")
     base = (
         Path(configured).expanduser()
         if configured
-        else Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
+        else Path(jarvis_config.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
         / "jarvis/proofs"
     )
     identity = hashlib.sha256(
@@ -113,11 +115,11 @@ def proof_path(workspace: str | Path, run_id: str | None = None) -> Path:
 
 
 def trusted_permissions_path() -> Path:
-    configured = os.getenv("JARVIS_PERMISSIONS_FILE")
+    configured = jarvis_config.getenv("JARVIS_PERMISSIONS_FILE")
     if configured:
         return Path(configured).expanduser().resolve()
     config_root = Path(
-        os.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))
+        jarvis_config.getenv("XDG_CONFIG_HOME", str(Path.home() / ".config"))
     ).expanduser()
     return config_root / "jarvis" / "permissions.toml"
 
@@ -248,7 +250,9 @@ def _proof_gate_is_strict() -> bool:
     else (the default) records the missing evidence as a warning without
     discarding the model's answer.
     """
-    return os.getenv("JARVIS_PROOF_GATE", "warn").strip().casefold() == "strict"
+    return (
+        jarvis_config.getenv("JARVIS_PROOF_GATE", "warn").strip().casefold() == "strict"
+    )
 
 
 def _completion_audit(

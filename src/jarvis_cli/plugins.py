@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import dataclass
 import hashlib
 import json
@@ -93,7 +95,7 @@ def build_plugin(source: str | Path, output: str | Path) -> Path:
 
 class PluginRegistry:
     def __init__(self, root: str | Path | None = None) -> None:
-        configured = root or os.getenv("JARVIS_PLUGIN_HOME")
+        configured = root or jarvis_config.getenv("JARVIS_PLUGIN_HOME")
         self.root = (
             Path(configured).expanduser()
             if configured

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import asdict
 from datetime import datetime
 import json
@@ -18,7 +20,7 @@ from jarvis_core import (
 
 
 def user_config_root() -> Path:
-    root = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    root = Path(jarvis_config.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
     return root / "jarvis"
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import dataclass
 import ipaddress
 import json
@@ -88,7 +90,7 @@ BROWSER_TOOL_SCHEMAS = [
 
 
 def _allowed_hosts() -> set[str]:
-    raw = os.getenv("JARVIS_BROWSER_ALLOW_HOSTS", "")
+    raw = jarvis_config.getenv("JARVIS_BROWSER_ALLOW_HOSTS", "")
     return {item.strip().casefold() for item in raw.split(",") if item.strip()}
 
 
@@ -98,7 +100,11 @@ def _url_allowed(url: str) -> bool:
         return True
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         return False
-    if os.getenv("JARVIS_BROWSER_NETWORK", "deny").casefold() in {"allow", "all", "on"}:
+    if jarvis_config.getenv("JARVIS_BROWSER_NETWORK", "deny").casefold() in {
+        "allow",
+        "all",
+        "on",
+    }:
         return True
     host = parsed.hostname.casefold().rstrip(".")
     if host in {"localhost", "localhost.localdomain"}:

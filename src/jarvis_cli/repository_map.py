@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 import atexit
 import json
 import os
@@ -42,7 +44,7 @@ def _pool_for(workspace: Path) -> FullLSPPool:
 
 def _lsp_limit() -> int:
     try:
-        return max(0, min(50, int(os.getenv("JARVIS_LSP_MAX_FILES", "8"))))
+        return max(0, min(50, int(jarvis_config.getenv("JARVIS_LSP_MAX_FILES", "8"))))
     except ValueError:
         return 8
 
@@ -101,7 +103,7 @@ def build_repository_map(root: str | Path, *, max_files: int = 2_000) -> dict[st
     cache_identity = {
         "version": 5,
         "files": [(item["path"], item["sha256"]) for item in snapshot["files"]],
-        "lsp": os.getenv("JARVIS_LSP_ANALYSIS", "true").lower(),
+        "lsp": jarvis_config.getenv("JARVIS_LSP_ANALYSIS", "true").lower(),
         "lsp_limit": _lsp_limit(),
         "recent_git": recent,
         "skills": [(item["name"], item["description"]) for item in skill_meta],
@@ -115,7 +117,7 @@ def build_repository_map(root: str | Path, *, max_files: int = 2_000) -> dict[st
         }
         return cached
 
-    lsp_enabled = os.getenv("JARVIS_LSP_ANALYSIS", "true").lower() in {
+    lsp_enabled = jarvis_config.getenv("JARVIS_LSP_ANALYSIS", "true").lower() in {
         "1",
         "true",
         "yes",

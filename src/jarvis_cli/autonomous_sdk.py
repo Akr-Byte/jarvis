@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import replace
 import hashlib
 import json
@@ -136,13 +138,13 @@ class FencedCloudWorker(LegacyCloudWorker):
             "ANTHROPIC_API_KEY" if matched.provider == "anthropic" else "OPENAI_API_KEY"
         )
         if key_env:
-            api_key = os.getenv(key_env, "")
+            api_key = jarvis_config.getenv(key_env, "")
         elif matched.provider == config.provider and matched.base_url.rstrip(
             "/"
         ) == config.base_url.rstrip("/"):
             api_key = config.api_key
         else:
-            api_key = os.getenv(default_env, "")
+            api_key = jarvis_config.getenv(default_env, "")
         return LocalJarvis(
             replace(
                 config,
@@ -555,7 +557,9 @@ class FencedCloudWorker(LegacyCloudWorker):
             if (
                 prepared is not None
                 and prepared.ephemeral
-                and os.getenv("JARVIS_CLOUD_PRESERVE_WORKSPACES", "0").casefold()
+                and jarvis_config.getenv(
+                    "JARVIS_CLOUD_PRESERVE_WORKSPACES", "0"
+                ).casefold()
                 not in {"1", "true", "yes", "on"}
             ):
                 shutil.rmtree(prepared.path, ignore_errors=True)

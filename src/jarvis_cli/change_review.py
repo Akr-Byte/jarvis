@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis_cli import config as jarvis_config
+
 from dataclasses import asdict
 import json
 import os
@@ -13,8 +15,10 @@ from jarvis_core import ChangeTransaction, ReviewHunk, ReviewState
 
 
 def default_review_root() -> Path:
-    state = Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
-    return Path(os.getenv("JARVIS_REVIEW_ROOT", state / "jarvis/reviews")).expanduser()
+    state = Path(jarvis_config.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return Path(
+        jarvis_config.getenv("JARVIS_REVIEW_ROOT", state / "jarvis/reviews")
+    ).expanduser()
 
 
 class ReviewLedger:
