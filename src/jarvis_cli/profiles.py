@@ -124,11 +124,51 @@ def select_calibrated(
     task: str,
     required: tuple[str, ...] = (),
 ) -> ModelProfile:
+    """Select a profile: measured calibration winners first, then the
+    local-cheap hybrid fallback for simple tasks, then benchmark-aware
+    registry selection.
+
+    This single implementation replaces the former wrapper stack
+    (profiles base <- observability.install_calibrated_routing <-
+    routing_v07.install_v07_routing). Measured routing consults the
+    CalibrationStore categorized by task (general observations count
+    for every category, as utility() has always done).
+    """
+    from .observability import CalibrationStore
+    from .runtime_util import difficulty_score, is_local_endpoint, task_category
+
     candidates = [
         item
         for item in profiles.list()
         if item.enabled and item.capabilities.supports(required)
     ]
+    if candidates:
+        category = task_category(task)
+        store = CalibrationStore()
+        measured = []
+        for profile in candidates:
+            scored = store.utility(profile.name, category) or store.utility(
+                profile.model, category
+            )
+            if scored is not None:
+                measured.append(
+                    (scored[0], scored[1], profile.priority, profile.name, profile)
+                )
+        if measured:
+            measured.sort(key=lambda row: row[:4], reverse=True)
+            return measured[0][-1]
+        mode = jarvis_config.getenv("JARVIS_HYBRID_ROUTING", "auto").casefold()
+        if mode != "off" and difficulty_score(task) < 0.55:
+            local = [
+                profile
+                for profile in candidates
+                if is_local_endpoint(profile.base_url, str(profile.provider))
+            ]
+            if local:
+                local.sort(
+                    key=lambda profile: (profile.priority, profile.name), reverse=True
+                )
+                return local[0]
     benchmarks = load_benchmarks()
     if any(
         item.model == candidate.name

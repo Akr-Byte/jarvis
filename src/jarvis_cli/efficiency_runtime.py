@@ -17,6 +17,7 @@ from threading import RLock
 from typing import Any
 
 from .repository_graph import RepositoryGraph
+from .runtime_util import git_output as _git
 
 _INSTALLED = False
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
@@ -57,21 +58,6 @@ def _category(task: str) -> str:
     if any(word in text for word in ("test", "coverage")):
         return "tests"
     return "code"
-
-
-def _git(workspace: Path, *args: str, timeout: float = 5.0) -> str:
-    try:
-        result = subprocess.run(
-            ["git", *args],
-            cwd=workspace,
-            text=True,
-            capture_output=True,
-            timeout=timeout,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def _task_terms(task: str) -> list[str]:
@@ -270,23 +256,10 @@ def should_multi_agent(task: str) -> bool:
 
 def should_speculate(task: str) -> bool:
     complexity, uncertainty, risk = _difficulty(task)
-    pressure = max(
-        0.0, min(1.0, float(jarvis_config.getenv("JARVIS_TOKEN_PRESSURE", "0") or 0))
-    )
+    pressure = max(0.0, min(1.0, jarvis_config.env_float("JARVIS_TOKEN_PRESSURE", 0.0)))
     return (
         pressure < 0.80 and 0.45 * complexity + 0.40 * uncertainty + 0.15 * risk >= 0.55
     )
-
-
-def _score_candidate(text: str) -> float:
-    lowered = text.casefold()
-    score = min(0.35, len(text) / 16000)
-    score += 0.12 * sum(
-        token in lowered for token in ("file", "symbol", "test", "evidence")
-    )
-    score += 0.15 if "line" in lowered or "sha256" in lowered else 0.0
-    score -= 0.35 if "error:" in lowered or "unable" in lowered else 0.0
-    return score
 
 
 def _evidence_confidence(state: RunEvidence, verifier_passed: bool | None) -> float:
@@ -401,51 +374,6 @@ def install_efficiency_runtime() -> None:
                 "verification_envelope": allowed,
                 "policy": "Independently inspect repository state. Ignore implementer narrative and verify diff/tests/evidence directly.",
             }
-        if (
-            role == "explorer"
-            and should_speculate(task)
-            and jarvis_config.getenv("JARVIS_SPECULATIVE", "auto").casefold() != "off"
-        ):
-
-            def candidate(index: int):
-                variant = task + (
-                    "\nPrioritize definitions, references, and impact-linked tests."
-                    if index == 0
-                    else "\nPrioritize failure modes, recent Git changes, and alternative causes."
-                )
-                return base_backend_run(
-                    self,
-                    role=role,
-                    task=variant,
-                    context=context,
-                    max_output_tokens=max_output_tokens,
-                )
-
-            with ThreadPoolExecutor(
-                max_workers=2, thread_name_prefix="jarvis-speculate"
-            ) as pool:
-                futures = [pool.submit(candidate, 0), pool.submit(candidate, 1)]
-                done, pending = wait(futures, return_when=FIRST_COMPLETED)
-                first = next(iter(done))
-                try:
-                    result = first.result()
-                    if _score_candidate(result.summary) >= 0.55:
-                        for future in pending:
-                            future.cancel()
-                        return result
-                except BaseException:
-                    pass
-                wait(futures)
-                successes = []
-                for future in futures:
-                    try:
-                        successes.append(future.result())
-                    except BaseException:
-                        continue
-                if successes:
-                    return max(
-                        successes, key=lambda item: _score_candidate(item.summary)
-                    )
         return base_backend_run(
             self,
             role=role,
@@ -519,9 +447,7 @@ def install_efficiency_runtime() -> None:
             )
 
             cleanup_note = ""
-            threshold = max(
-                3, int(jarvis_config.getenv("JARVIS_PATCH_MINIMIZE_FILES", "8"))
-            )
+            threshold = max(3, jarvis_config.env_int("JARVIS_PATCH_MINIMIZE_FILES", 8))
             if config.allow_edits and len(state.changed_files) >= threshold:
                 cleanup_config = replace(
                     config, multi_agent=False, max_steps=min(config.max_steps, 6)

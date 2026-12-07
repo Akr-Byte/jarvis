@@ -44,7 +44,7 @@ def _pool_for(workspace: Path) -> FullLSPPool:
 
 def _lsp_limit() -> int:
     try:
-        return max(0, min(50, int(jarvis_config.getenv("JARVIS_LSP_MAX_FILES", "8"))))
+        return max(0, min(50, jarvis_config.env_int("JARVIS_LSP_MAX_FILES", 8)))
     except ValueError:
         return 8
 

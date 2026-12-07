@@ -9,11 +9,10 @@ from .efficiency_runtime import install_efficiency_runtime
 from .escalation_v07 import install_failure_escalation
 from .evidence_v07 import install_evidence_v07
 from .mcp_policy_runtime import install_mcp_policy_runtime
-from .observability import Telemetry, install_calibrated_routing
+from .observability import Telemetry
 from .patch_guard_v07 import install_patch_guard
 from .process_policy_runtime import install_process_policy_runtime
 from .proof_runtime import install_proof_runtime
-from .routing_v07 import install_v07_routing
 from .runtime_hooks import install_runtime_hooks
 from .speculation_v07 import install_safe_speculation
 
@@ -24,8 +23,6 @@ def install_platform_runtime() -> None:
     global _INSTALLED
     if _INSTALLED:
         return
-    install_calibrated_routing()
-    install_v07_routing()
     install_runtime_hooks()
     install_browser_tools()
     install_efficiency_runtime()

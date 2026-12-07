@@ -18,22 +18,9 @@ from .observability import CalibrationStore, RouteObservation
 from .plugin_runtime import install_plugin_runtime
 from .plugins import PluginRegistry, build_plugin
 from .runtime_platform import install_platform_runtime
+from .main import provider_options as _provider_options
+from .main import strip_separator as _strip_separator
 from .team_runtime import PersistentTaskBoard, TeamCoordinator
-
-
-def _provider_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--provider", choices=("openai", "anthropic"))
-    parser.add_argument("--base-url")
-    parser.add_argument("--model")
-    parser.add_argument("--api-key-env")
-    parser.add_argument("--no-api-key", action="store_true")
-    parser.add_argument("--workspace", dest="local_workspace")
-    parser.add_argument("--timeout", type=float, default=180)
-    parser.add_argument("--max-steps", type=int, default=30)
-    parser.add_argument("--multi-agent", action="store_true")
-    parser.add_argument("--accept-edits", action="store_true")
-    parser.add_argument("--accept-commands", action="store_true")
-    parser.set_defaults(write=True)
 
 
 def _remote_options(parser: argparse.ArgumentParser) -> None:
@@ -119,10 +106,6 @@ def _parser() -> argparse.ArgumentParser:
     calibrate.add_argument("--category", default="code")
 
     return parser
-
-
-def _strip_separator(argv: list[str]) -> list[str]:
-    return argv[1:] if argv and argv[0] == "--" else argv
 
 
 def _run_team(args: argparse.Namespace) -> int:
@@ -334,7 +317,7 @@ def _record_benchmark_calibration(args: argparse.Namespace) -> int:
                 route=route,
                 category=str(result.get("category") or "general"),
                 success=bool(result.get("passed")),
-                score=float(result.get("score", 0)),
+                quality=float(result.get("score", 0)),
                 latency_ms=float(result.get("latency_seconds", 0)) * 1000,
                 incorrect_completion=(
                     not bool(result.get("passed"))
@@ -348,7 +331,7 @@ def _record_benchmark_calibration(args: argparse.Namespace) -> int:
                 route=route,
                 category="general",
                 success=bool(report.get("passed") == report.get("total")),
-                score=float(report.get("score", 0)),
+                quality=float(report.get("score", 0)),
                 latency_ms=float(report.get("median_latency_seconds", 0)) * 1000,
                 incorrect_completion=float(report.get("incorrect_completion_rate", 0))
                 > 0,

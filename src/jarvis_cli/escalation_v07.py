@@ -4,36 +4,15 @@ from __future__ import annotations
 
 from jarvis_cli import config as jarvis_config
 
+from .runtime_util import is_local_endpoint as _is_local
+from .runtime_util import parse_evidence_footer as _footer
+
 from dataclasses import replace
 import json
 import os
 from urllib.parse import urlparse
 
 _INSTALLED = False
-
-
-def _footer(result: str) -> dict:
-    marker = "Efficiency/evidence: "
-    index = result.rfind(marker)
-    if index < 0:
-        return {}
-    try:
-        return json.loads(result[index + len(marker) :].splitlines()[0])
-    except (ValueError, TypeError):
-        return {}
-
-
-def _is_local(base_url: str, provider: str) -> bool:
-    try:
-        host = (urlparse(base_url).hostname or "").casefold()
-    except Exception:
-        host = ""
-    return host in {
-        "localhost",
-        "127.0.0.1",
-        "::1",
-        "jarvis-inference",
-    } or provider.casefold() in {"jarvis-inference", "local"}
 
 
 def _remote_escalation_config(config):

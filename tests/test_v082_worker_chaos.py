@@ -172,6 +172,6 @@ def test_otel_configuration_fails_open_when_optional_exporter_is_unavailable(
     monkeypatch,
 ):
     monkeypatch.setenv("JARVIS_OTEL_ENDPOINT", "http://127.0.0.1:9")
-    monkeypatch.setattr("jarvis_cli.observability._OTEL_CONFIGURED", False)
+    monkeypatch.setattr("jarvis_core.telemetry._OTEL_CONFIGURED", None)
     configure_otel("chaos-test")
     assert True

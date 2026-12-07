@@ -12,24 +12,8 @@ from .evals import load_benchmark, run_benchmark, write_report
 from .hooks import HOOK_EVENTS, HookRegistry
 from .runtime_hooks import install_runtime_hooks
 from .skills import SkillRegistry
+from .main import provider_options as _provider_options
 from .tui import TUITask, TUIState, TerminalUI
-
-
-def _provider_options(parser: argparse.ArgumentParser, *, task: bool = True) -> None:
-    if task:
-        parser.add_argument("task", nargs="+")
-    parser.add_argument("--provider", choices=("openai", "anthropic"))
-    parser.add_argument("--base-url")
-    parser.add_argument("--model")
-    parser.add_argument("--api-key-env")
-    parser.add_argument("--no-api-key", action="store_true")
-    parser.add_argument("--workspace", dest="local_workspace")
-    parser.add_argument("--timeout", type=float, default=180)
-    parser.add_argument("--max-steps", type=int, default=30)
-    parser.add_argument("--multi-agent", action="store_true")
-    parser.add_argument("--accept-edits", action="store_true")
-    parser.add_argument("--accept-commands", action="store_true")
-    parser.set_defaults(write=True)
 
 
 def _parser() -> argparse.ArgumentParser:

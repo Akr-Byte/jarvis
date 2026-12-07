@@ -13,7 +13,7 @@ from typing import Any, TextIO
 
 MAX_TEXT_EVENT_CHARS = max(
     1_024,
-    int(jarvis_config.getenv("JARVIS_MAX_TEXT_EVENT_CHARS", "200000")),
+    jarvis_config.env_int("JARVIS_MAX_TEXT_EVENT_CHARS", 200000),
 )
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _QUIET_READ_TOOLS = {

@@ -4,22 +4,13 @@ from __future__ import annotations
 
 from jarvis_cli import config as jarvis_config
 
+from .runtime_util import candidate_score as _score
+
 from concurrent.futures import FIRST_COMPLETED, CancelledError, ThreadPoolExecutor, wait
 import os
 from threading import Event
 
 _INSTALLED = False
-
-
-def _score(text: str) -> float:
-    lowered = text.casefold()
-    score = min(0.35, len(text) / 16000)
-    score += 0.12 * sum(
-        token in lowered for token in ("file", "symbol", "test", "evidence")
-    )
-    score += 0.15 if "line" in lowered or "sha256" in lowered else 0.0
-    score -= 0.35 if "error:" in lowered or "unable" in lowered else 0.0
-    return score
 
 
 class _CancellableProvider:
@@ -52,10 +43,10 @@ def install_safe_speculation() -> None:
         return
     from . import efficiency_runtime, local_agent
 
-    # Disable the first composition's simple speculative branch and replace it
-    # with this independent-state implementation.
-    should_speculate = efficiency_runtime.should_speculate
-    efficiency_runtime.should_speculate = lambda task: False
+    # The simple speculative branch that used to live in efficiency_runtime
+    # was deleted; this cancellable implementation is the only one.
+    from .efficiency_runtime import should_speculate
+
     base_run = local_agent._LocalAgentBackend.run
 
     def run(self, *, role: str, task: str, context, max_output_tokens: int):

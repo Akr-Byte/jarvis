@@ -767,6 +767,42 @@ def _configured(name: str) -> bool:
     return bool(jarvis_config.getenv(name, "").strip())
 
 
+def provider_options(
+    parser: argparse.ArgumentParser,
+    *,
+    task: bool = False,
+    providers: tuple[str, ...] = ("openai", "anthropic"),
+    max_steps: int = 30,
+    include_api_key_options: bool = True,
+) -> None:
+    """Add the shared local-agent options to a subparser.
+
+    Single implementation of the helper that v05/v06/v08 each carried
+    with diverged defaults; call sites pass their historical values
+    (v08's ide parser: openai-only, max-steps 20, no api-key options).
+    """
+    if task:
+        parser.add_argument("task", nargs="+")
+    parser.add_argument("--provider", choices=providers)
+    parser.add_argument("--base-url")
+    parser.add_argument("--model")
+    if include_api_key_options:
+        parser.add_argument("--api-key-env")
+        parser.add_argument("--no-api-key", action="store_true")
+    parser.add_argument("--workspace", dest="local_workspace")
+    parser.add_argument("--timeout", type=float, default=180)
+    parser.add_argument("--max-steps", type=int, default=max_steps)
+    parser.add_argument("--multi-agent", action="store_true")
+    parser.add_argument("--accept-edits", action="store_true")
+    parser.add_argument("--accept-commands", action="store_true")
+    parser.set_defaults(write=True)
+
+
+def strip_separator(values: list[str]) -> list[str]:
+    """Drop a leading ``--`` separator from a trailing-args list."""
+    return values[1:] if values and values[0] == "--" else values
+
+
 def doctor_report() -> dict[str, Any]:
     """Describe effective execution-mode configuration without exposing secrets."""
     inference_url = jarvis_config.getenv("INFERENCE_BASE_URL", "").strip()
