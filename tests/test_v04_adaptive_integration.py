@@ -92,7 +92,9 @@ def test_role_provider_reuse_requires_full_inference_identity(monkeypatch, tmp_p
         def __init__(self, config):
             created.append(config)
 
-    monkeypatch.setattr(local_agent, "ModelProvider", CapturingProvider)
+    import jarvis_cli.local_agent.agent_loop as _agent_loop_module
+
+    monkeypatch.setattr(_agent_loop_module, "ModelProvider", CapturingProvider)
     backend.run(role="explorer", task="inspect", context={}, max_output_tokens=4_000)
 
     assert created
