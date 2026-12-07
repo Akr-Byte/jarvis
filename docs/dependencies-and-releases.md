@@ -4,7 +4,7 @@ Jarvis consumes the published `jarvis-agent-core` package from PyPI. Core owns i
 
 ## Current coordinated release
 
-Jarvis 0.13.0 consumes the immutable `jarvis-agent-core==0.20.0` release. Core 0.20.0 provides the canonical Agent/Inference Protocol v1 contracts, the shared inference gateway client, provider-neutral routing/runtime contracts, and shared text/value redaction. Jarvis owns local workload execution and task-level evaluation; AI Stack independently owns its own remote orchestration, persistence, telemetry and integrations. Neither application calls the other automatically; remote runs are available through the SDK's `AgentClient` only.
+Jarvis 0.13.0 consumes the immutable `jarvis-agent-core==0.21.0` release. Core 0.21.0 provides the canonical Agent/Inference Protocol v1 contracts, the shared inference gateway client, provider-neutral routing/runtime contracts, and shared text/value redaction. Jarvis owns local workload execution and task-level evaluation; AI Stack independently owns its own remote orchestration, persistence, telemetry and integrations. Neither application calls the other automatically; remote runs are available through the SDK's `AgentClient` only.
 
 ## Update flow
 
@@ -18,7 +18,7 @@ jarvis-core Conventional Commit
     -> Jarvis CI + review
 ```
 
-The dependency remains pinned to the tested Core release in `pyproject.toml`. The current pin is published Core 0.20.0. `jarvis-inference` is a separately deployed HTTP service, not a Python dependency of the CLI. Verify the deployed source commit or image digest and API compatibility. A published release is required only when deploying a prebuilt release image; source-based deployments do not need a tag solely to satisfy the version reference. Future Core updates should remain reviewable and reproducible rather than widening the dependency range.
+The dependency remains pinned to the tested Core release in `pyproject.toml`. The current pin is published Core 0.21.0. `jarvis-inference` is a separately deployed HTTP service, not a Python dependency of the CLI. Verify the deployed source commit or image digest and API compatibility. A published release is required only when deploying a prebuilt release image; source-based deployments do not need a tag solely to satisfy the version reference. Future Core updates should remain reviewable and reproducible rather than widening the dependency range.
 
 ## Compatibility rule
 

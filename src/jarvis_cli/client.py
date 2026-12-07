@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from jarvis_core import iter_sse_frames
 from jarvis_core.protocol import CORRELATION_ID_HEADER, IDEMPOTENCY_KEY_HEADER
 
 from . import __version__
@@ -358,8 +359,6 @@ class AgentClient:
             f"/runs/{quote(run_id, safe='')}/events?{query}",
             timeout=self.stream_timeout,
         )
-        data_lines: list[str] = []
-        buffered_bytes = 0
         try:
             try:
                 if hasattr(response, "readline"):
@@ -379,36 +378,21 @@ class AgentClient:
                     lines = response_lines()
                 else:
                     lines = iter(response)
-                for raw_line in lines:
-                    line = raw_line.decode(errors="replace").rstrip("\r\n")
-                    if not line:
-                        if data_lines:
-                            raw_data = "\n".join(data_lines)
-                            data_lines.clear()
-                            buffered_bytes = 0
-                            try:
-                                event = json.loads(raw_data)
-                                validate_event(event)
-                                yield event
-                            except json.JSONDecodeError as exc:
-                                raise APIError(
-                                    "Agent returned an invalid SSE event"
-                                ) from exc
+                # Frame assembly (multi-line data, comments, CRLF, EOF flush)
+                # is owned by jarvis_core.sse; byte caps stay local.
+                for frame in iter_sse_frames(lines):
+                    raw_data = frame.data
+                    if not raw_data.strip():
                         continue
-                    if line.startswith("data:"):
-                        data = line[5:].lstrip()
-                        buffered_bytes += len(data.encode("utf-8"))
-                        if buffered_bytes > MAX_SSE_EVENT_BYTES:
-                            raise APIError(
-                                "Agent event exceeded the configured "
-                                f"{MAX_SSE_EVENT_BYTES}-byte safety limit. "
-                                "Increase JARVIS_MAX_SSE_EVENT_BYTES only for "
-                                "a trusted server."
-                            )
-                        data_lines.append(data)
-                if data_lines:
+                    if len(raw_data.encode("utf-8")) > MAX_SSE_EVENT_BYTES:
+                        raise APIError(
+                            "Agent event exceeded the configured "
+                            f"{MAX_SSE_EVENT_BYTES}-byte safety limit. "
+                            "Increase JARVIS_MAX_SSE_EVENT_BYTES only for "
+                            "a trusted server."
+                        )
                     try:
-                        event = json.loads("\n".join(data_lines))
+                        event = json.loads(raw_data)
                         validate_event(event)
                         yield event
                     except json.JSONDecodeError as exc:
