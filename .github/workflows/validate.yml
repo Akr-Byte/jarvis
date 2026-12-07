@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}     
       - name: Install Jarvis and development dependencies
-        run: python -m pip install --no-cache-dir -e . -r requirements.txt twine
+        run: bash ${{ github.workspace }}/scripts/ci_pip_install.sh -e . -r requirements.txt twine
       - name: Verify coordinated Core
         run: |
           python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.21.0'"

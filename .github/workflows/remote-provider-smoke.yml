@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python -m pip install .
+      - run: bash ${{ github.workspace }}/scripts/ci_pip_install.sh .
       - name: Probe OpenAI-compatible provider
         if: env.REMOTE_OPENAI_BASE_URL != ''
         run: |
