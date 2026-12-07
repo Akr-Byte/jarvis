@@ -27,6 +27,7 @@ from jarvis_core import (
     ProofKind,
     redact_text as _core_redact_text,
 )
+from jarvis_core.redaction import SECRET_KEY_NAMES
 
 from .client import APIError
 
@@ -37,15 +38,7 @@ _RUN: ContextVar[dict[str, Any] | None] = ContextVar("jarvis_v08_proof", default
 _LAST_RUN_ID: ContextVar[str | None] = ContextVar("jarvis_last_run_id", default=None)
 _MUTATING_TOOLS = {"apply_patch", "write_file", "edit_file", "browser_type"}
 _READONLY_GIT = {"status", "diff", "log", "show", "branch", "rev-parse", "ls-files"}
-_SECRET_KEYS = {
-    "api_key",
-    "apikey",
-    "authorization",
-    "cookie",
-    "password",
-    "secret",
-    "token",
-}
+_SECRET_KEYS = SECRET_KEY_NAMES
 _CONTENT_KEYS = {"body", "content", "patch", "text"}
 
 

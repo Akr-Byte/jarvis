@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from jarvis_cli import config as jarvis_config
 
+from jarvis_core.autonomous import cron_matches, next_cron
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -357,69 +359,16 @@ class JobStore:
             ]
 
 
-def _field_values(
-    expression: str,
-    minimum: int,
-    maximum: int,
-    *,
-    sunday_7: bool = False,
-) -> set[int]:
-    raw_max = 7 if sunday_7 else maximum
-    allowed: set[int] = set()
-    for raw in expression.split(","):
-        part = raw.strip()
-        if not part:
-            raise ValueError("empty cron field")
-        step = 1
-        base = part
-        if "/" in part:
-            base, step_raw = part.split("/", 1)
-            step = int(step_raw)
-            if step <= 0:
-                raise ValueError("cron step must be positive")
-        if base == "*":
-            start, end = minimum, raw_max
-        elif "-" in base:
-            start, end = (int(item) for item in base.split("-", 1))
-        else:
-            start = end = int(base)
-        if start > end or start < minimum or end > raw_max:
-            raise ValueError("cron value is outside field bounds")
-        allowed.update(range(start, end + 1, step))
-    return {0 if sunday_7 and item == 7 else item for item in allowed}
-
-
 def _cron_matches(expression: str, timestamp: float) -> bool:
-    fields = expression.split()
-    if len(fields) != 5:
-        raise ValueError("cron must have 5 fields: minute hour day month weekday")
-    minute, hour, dom, month, dow = fields
-    dt = datetime.fromtimestamp(timestamp, tz=timezone.utc)
-    weekday = (dt.weekday() + 1) % 7
-    if dt.minute not in _field_values(minute, 0, 59):
-        return False
-    if dt.hour not in _field_values(hour, 0, 23):
-        return False
-    if dt.month not in _field_values(month, 1, 12):
-        return False
-    dom_match = dt.day in _field_values(dom, 1, 31)
-    dow_match = weekday in _field_values(dow, 0, 6, sunday_7=True)
-    if dom == "*" and dow == "*":
-        return True
-    if dom == "*":
-        return dow_match
-    if dow == "*":
-        return dom_match
-    return dom_match or dow_match
+    """Epoch adapter over jarvis_core.autonomous.cron_matches (UTC)."""
+    return cron_matches(expression, datetime.fromtimestamp(timestamp, tz=timezone.utc))
 
 
 def _next_cron(expression: str, after: float) -> float:
-    candidate = int(after // 60 + 1) * 60
-    for _ in range(60 * 24 * 366 * 2):
-        if _cron_matches(expression, candidate):
-            return float(candidate)
-        candidate += 60
-    raise ValueError("cron has no occurrence within two years")
+    """Epoch adapter over jarvis_core.autonomous.next_cron (UTC)."""
+    return next_cron(
+        expression, datetime.fromtimestamp(after, tz=timezone.utc)
+    ).timestamp()
 
 
 def run_worker(*, once: bool = False, poll_seconds: float = 1.0) -> int:

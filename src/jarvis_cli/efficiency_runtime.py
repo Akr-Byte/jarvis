@@ -465,9 +465,7 @@ def install_efficiency_runtime() -> None:
         # local models drown in the enriched-task ocean or loop endlessly
         # exploring, so it activates only when adaptive agents are opt-in.
         adaptive = bool(
-            config.multi_agent
-            or jarvis_config.getenv("JARVIS_ADAPTIVE_AGENTS", "false").casefold()
-            in {"1", "true", "yes"}
+            config.multi_agent or jarvis_config.env_flag("JARVIS_ADAPTIVE_AGENTS")
         )
         try:
             if adaptive:

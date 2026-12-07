@@ -17,8 +17,8 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+
+from jarvis_core import InferenceClient, InferenceConfig, InferenceClientError
 
 from . import __version__
 from .client import AgentClient, APIError
@@ -285,8 +285,12 @@ def simulated_stream(prompt: str):
 
 
 def stream_response(prompt: str, simulate: bool = False):
-    """Stream from the configured OpenAI-compatible inference endpoint."""
+    """Stream from the configured OpenAI-compatible inference endpoint.
 
+    Transport, SSE decoding, queue-rejection retries, and size/deadline
+    bounds are owned by jarvis_core's InferenceClient; this CLI adapter
+    only maps decoded events to content chunks and local APIError.
+    """
     if simulate:
         yield from simulated_stream(prompt)
         return
@@ -297,61 +301,30 @@ def stream_response(prompt: str, simulate: bool = False):
             "No inference endpoint configured. Set INFERENCE_BASE_URL "
             "(for example, http://inference-host:8080/v1)."
         )
-    model = jarvis_config.getenv("JARVIS_MODEL", "qwen3-30b-a3b-q6").strip()
     api_key = jarvis_config.getenv("INFERENCE_API_KEY", "").strip()
     if not api_key:
         raise APIError("No inference API key configured. Set INFERENCE_API_KEY.")
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "text/event-stream",
-        "User-Agent": f"jarvis-agent-cli/{__version__}",
-    }
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    request = Request(
-        f"{base_url}/chat/completions",
-        data=json.dumps(
-            {
-                "model": model,
-                "messages": [{"role": "user", "content": prompt}],
-                "stream": True,
-            }
-        ).encode(),
-        headers=headers,
-        method="POST",
+    client = InferenceClient(
+        InferenceConfig(
+            base_url=base_url,
+            api_key=api_key,
+            timeout=jarvis_config.RUN_TIMEOUT_SECONDS,
+            user_agent=f"jarvis-agent-cli/{__version__}",
+        )
     )
-    total_bytes = 0
     try:
-        with urlopen(request, timeout=120) as response:
-            for line in response:
-                total_bytes += len(line)
-                if total_bytes > 8 * 1024 * 1024:
-                    raise APIError("Model stream exceeded the 8 MiB safety limit.")
-                if not line.startswith(b"data:"):
-                    continue
-                data = line[5:].strip()
-                if not data:
-                    continue
-                if data == b"[DONE]":
-                    return
-                try:
-                    event = json.loads(data)
-                except json.JSONDecodeError as exc:
-                    raise APIError(
-                        "Inference endpoint returned invalid SSE JSON."
-                    ) from exc
-                for choice in event.get("choices", []):
-                    delta = choice.get("delta") or {}
-                    content = delta.get("content")
-                    if content:
-                        yield str(content)
-    except HTTPError as exc:
-        detail = exc.read(16_384).decode(errors="replace")
-        raise APIError(
-            f"Inference endpoint returned HTTP {exc.code}: {detail}"
-        ) from exc
-    except (URLError, OSError, TimeoutError) as exc:
-        raise APIError(f"Could not reach inference endpoint: {exc}") from exc
+        events = client.stream(
+            model=jarvis_config.model(),
+            messages=[{"role": "user", "content": prompt}],
+            timeout=jarvis_config.RUN_TIMEOUT_SECONDS,
+        )
+        for event in events:
+            for choice in event.get("choices", []):
+                content = (choice.get("delta") or {}).get("content")
+                if content:
+                    yield str(content)
+    except InferenceClientError as exc:
+        raise APIError(str(exc)) from exc
 
 
 def stream_prompt(args: argparse.Namespace) -> int:
@@ -770,26 +743,22 @@ def normalize_argv(argv: list[str], commands: set[str]) -> list[str]:
 
 
 def _env_int(name: str, default: int) -> int:
-    raw = jarvis_config.getenv(name, "").strip()
-    if not raw:
-        return default
     try:
-        return int(raw)
+        return jarvis_config.env_int(name, default)
     except ValueError:
         raise SystemExit(
-            f"Error: environment variable {name} must be an integer (got {raw!r})"
+            f"Error: environment variable {name} must be an integer "
+            f"(got {jarvis_config.getenv(name, '')!r})"
         ) from None
 
 
 def _env_float(name: str, default: float) -> float:
-    raw = jarvis_config.getenv(name, "").strip()
-    if not raw:
-        return default
     try:
-        return float(raw)
+        return jarvis_config.env_float(name, default)
     except ValueError:
         raise SystemExit(
-            f"Error: environment variable {name} must be a number (got {raw!r})"
+            f"Error: environment variable {name} must be a number "
+            f"(got {jarvis_config.getenv(name, '')!r})"
         ) from None
 
 

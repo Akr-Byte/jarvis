@@ -265,33 +265,29 @@ def resolve_local_config(args: Any) -> LocalConfig:
         max_steps=max(1, min(int(args.max_steps), _max_steps_cap())),
         timeout=max(10.0, float(args.timeout)),
         run_timeout_seconds=max(
-            0.0, float(jarvis_config.getenv("JARVIS_RUN_TIMEOUT_SECONDS", "3600"))
+            0.0, jarvis_config.env_float("JARVIS_RUN_TIMEOUT_SECONDS", 3600.0)
         ),
         multi_agent=bool(
             getattr(args, "multi_agent", False)
-            or jarvis_config.getenv("JARVIS_MULTI_AGENT", "").lower()
-            in {"1", "true", "yes"}
+            or jarvis_config.env_flag("JARVIS_MULTI_AGENT")
             or (
-                jarvis_config.getenv("JARVIS_ADAPTIVE_AGENTS", "false").lower()
-                in {"1", "true", "yes"}
+                jarvis_config.env_flag("JARVIS_ADAPTIVE_AGENTS")
                 and classify_request(
                     str(getattr(args, "task", "") or "")
                 ).needs_multi_agent
             )
         ),
         max_input_tokens=max(
-            4_000, int(jarvis_config.getenv("JARVIS_MAX_INPUT_TOKENS", "48000"))
+            4_000, jarvis_config.env_int("JARVIS_MAX_INPUT_TOKENS", 48000)
         ),
         max_output_tokens=max(
-            1_000, int(jarvis_config.getenv("JARVIS_MAX_OUTPUT_TOKENS", "24000"))
+            1_000, jarvis_config.env_int("JARVIS_MAX_OUTPUT_TOKENS", 24000)
         ),
         # Qwen3-family thinking mode is unusable on CPU (burns ~3k tokens of
         # budget per turn with no answer). Opt in explicitly via JARVIS_THINK.
-        think=jarvis_config.getenv("JARVIS_THINK", "false").strip().lower()
-        in {"1", "true", "yes"},
+        think=jarvis_config.env_flag("JARVIS_THINK"),
         stream=bool(getattr(args, "stream", False))
-        or jarvis_config.getenv("JARVIS_STREAM", "").strip().lower()
-        in {"1", "true", "yes"},
+        or jarvis_config.env_flag("JARVIS_STREAM"),
     )
 
 

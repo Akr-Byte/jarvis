@@ -11,7 +11,16 @@ from __future__ import annotations
 
 import os
 
+from jarvis_core import env_flag as _core_env_flag
+from jarvis_core import env_float as _core_env_float
+from jarvis_core import env_int as _core_env_int
+from jarvis_core import env_list as _core_env_list
+
 # --- accessors (single read point for the environment) -----------------------
+# Parsing primitives delegate to jarvis_core.env; the wrappers below preserve
+# this module's established empty-value semantics (core helpers treat a set-
+# but-empty variable as its own default, these accessors fall back to the
+# caller's default).
 
 
 def getenv(name: str, default: str | None = None) -> str | None:
@@ -19,10 +28,40 @@ def getenv(name: str, default: str | None = None) -> str | None:
 
 
 def env_flag(name: str, default: bool = False) -> bool:
-    value = os.environ.get(name)
-    if value is None or value.strip() == "":
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+    return _core_env_flag(name, False)
+
+
+def env_int(
+    name: str,
+    default: int,
+    *,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return _core_env_int(name, default, minimum=minimum, maximum=maximum)
+
+
+def env_float(
+    name: str,
+    default: float,
+    *,
+    minimum: float | None = None,
+    maximum: float | None = None,
+) -> float:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return _core_env_float(name, default, minimum=minimum, maximum=maximum)
+
+
+def env_list(name: str, default: str = "") -> list[str]:
+    return _core_env_list(name, default)
 
 
 def secret(name: str, default: str = "") -> str:

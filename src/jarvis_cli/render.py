@@ -81,10 +81,7 @@ class EventRenderer:
         self.stream = stream or sys.stdout
         self.color = self.stream.isatty() if color is None else color
         self.verbose = (
-            jarvis_config.getenv("JARVIS_VERBOSE", "").strip().lower()
-            in {"1", "true", "yes"}
-            if verbose is None
-            else verbose
+            jarvis_config.env_flag("JARVIS_VERBOSE") if verbose is None else verbose
         )
         self.width = shutil.get_terminal_size((100, 24)).columns if self.color else 100
         self.emitted_output = False
