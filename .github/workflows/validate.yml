@@ -42,10 +42,9 @@ jobs:
           expected="${{ github.event.pull_request.head.sha || github.sha }}"
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$expected"
-          test -f tests/test_execution_hardening.py
-          grep -q 'Authorization: Bearer abcdefghijklmnop' tests/test_execution_hardening.py
-          grep -q 'test_redact_text_preserves_placeholder_authorization' tests/test_execution_hardening.py
-          if grep -q 'assert "\\*\\*\\*" in redacted' tests/test_execution_hardening.py; then echo 'Stale redaction assertion found in checkout' >&2; exit 1; fi
+          test ! -f tests/test_execution_hardening.py
+          test -f src/jarvis_cli/cli.py
+          test -f src/jarvis_cli/runtime_util.py
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}     
@@ -53,14 +52,14 @@ jobs:
         run: bash ${{ github.workspace }}/scripts/ci_pip_install.sh -e . -r requirements.txt twine
       - name: Verify coordinated Core
         run: |
-          python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.21.0'"
+          python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.22.2'"
           python -c "from jarvis_core import Capability, CapabilityPolicy, InferenceClient, InferenceClientError, InferenceConfig, SandboxRequirements; assert all((Capability, CapabilityPolicy, InferenceClient, InferenceClientError, InferenceConfig, SandboxRequirements))"
           python -c "from jarvis_core.execution_maturity import Checkpoint, ProcessHandle, SteeringCommand; assert all((Checkpoint, ProcessHandle, SteeringCommand))"
           python -c "from jarvis_core import RouteCalibrator, RouteObservation; assert all((RouteCalibrator, RouteObservation))"
       - name: Verify imported checkout sources
         run: |
-          python -c "import jarvis_cli.execution_hardening as m; print(m.__file__)"
-          python -c "from pathlib import Path; p=Path('tests/test_execution_hardening.py').read_text(); assert 'Authorization: Bearer abcdefghijklmnop' in p"
+          python -c "import jarvis_cli.runtime_util as m; print(m.__file__)"
+          python -c "import jarvis_cli.cli as m; print(m.__file__)"
       - name: Run tests from a clean source/bytecode state
         shell: bash
         run: |
@@ -68,7 +67,7 @@ jobs:
           rm -rf .pytest_cache /tmp/jarvis-cli-pytest-cache
           find . -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
           find . -type d -name '__pycache__' -prune -exec rm -rf {} +
-          python -m pytest --collect-only -q tests/test_execution_hardening.py
+          python -m pytest --collect-only -q tests/test_cli.py
           set -o pipefail
           python -m pytest -q --cache-clear --cov=. --cov-report=term-missing --cov-fail-under=70 2>&1 | tee /tmp/jarvis-pytest.log
       - name: Upload pytest log on failure
@@ -89,7 +88,7 @@ jobs:
           python -m venv /tmp/jarvis-clean-install
           /tmp/jarvis-clean-install/bin/python -m pip install --no-cache-dir dist/*.whl
           /tmp/jarvis-clean-install/bin/jarvis --version
-          /tmp/jarvis-clean-install/bin/python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.21.0'"
+          /tmp/jarvis-clean-install/bin/python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.22.2'"
           /tmp/jarvis-clean-install/bin/python -c "from jarvis_cli.sdk import CloudWorker; assert CloudWorker.__name__ == 'FencedCloudWorker'"
       - name: Write commit-bound certification manifest
         if: always() && github.event_name != 'pull_request'
