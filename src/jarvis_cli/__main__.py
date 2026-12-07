@@ -1,3 +1,3 @@
-from .v08_main import main
+from .cli import main
 
 raise SystemExit(main())

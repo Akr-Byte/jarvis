@@ -4,16 +4,14 @@ from __future__ import annotations
 
 from jarvis_cli import config as jarvis_config
 
-import ipaddress
 import json
 import os
-import socket
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from jarvis_core import citation_context, normalize_search_results
+from jarvis_core import citation_context, parse_searxng_results, validate_public_url
 
 from .client import APIError
 
@@ -40,26 +38,13 @@ class _TextExtractor(HTMLParser):
 
 
 def _public_url(url: str) -> str:
-    parsed = urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise APIError("Only public HTTP(S) URLs may be fetched.")
-    if parsed.username or parsed.password:
-        raise APIError("Web fetch refused URL-embedded credentials.")
+    """Validate a fetch target via jarvis_core.url_safety, mapping its
+    ``ValueError`` onto the CLI's ``APIError`` surface (existing callers and
+    tests depend on that contract)."""
     try:
-        addresses = {
-            item[4][0]
-            for item in socket.getaddrinfo(
-                parsed.hostname,
-                parsed.port or (443 if parsed.scheme == "https" else 80),
-            )
-        }
-    except OSError as exc:
-        raise APIError(f"Could not resolve web host: {parsed.hostname}") from exc
-    for address in addresses:
-        ip = ipaddress.ip_address(address)
-        if not ip.is_global:
-            raise APIError("Web fetch refused a private or local network address.")
-    return url
+        return validate_public_url(url)
+    except ValueError as exc:
+        raise APIError(str(exc)) from exc
 
 
 class _PublicRedirectHandler(HTTPRedirectHandler):
@@ -99,7 +84,7 @@ def search_web(query: str, *, limit: int = 8, opener=urlopen) -> dict[str, Any]:
         raise APIError("Search endpoint did not return SearXNG JSON.") from exc
     if not isinstance(payload, dict):
         raise APIError("Search endpoint returned a non-object JSON response.")
-    results = normalize_search_results(payload.get("results", []), limit=limit)
+    results = parse_searxng_results(payload, limit=limit)
     return {
         "query": query,
         "results": [item.to_dict() for item in results],

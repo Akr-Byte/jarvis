@@ -92,9 +92,18 @@ def test_scheduler_cron_matching_and_next_occurrence():
 def test_calibration_prefers_successful_route(tmp_path):
     store = CalibrationStore(tmp_path / "routes.json")
     for _ in range(3):
-        store.record(RouteObservation("safe", "code", True, 1.0, 500))
         store.record(
-            RouteObservation("fast", "code", False, 0.0, 100, incorrect_completion=True)
+            RouteObservation("safe", "code", True, quality=1.0, latency_ms=500)
+        )
+        store.record(
+            RouteObservation(
+                "fast",
+                "code",
+                False,
+                quality=0.0,
+                latency_ms=100,
+                incorrect_completion=True,
+            )
         )
     board = store.leaderboard("code")
     assert board[0]["route"] == "safe"

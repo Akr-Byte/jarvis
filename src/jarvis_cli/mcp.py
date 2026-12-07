@@ -23,14 +23,14 @@ try:
 except ModuleNotFoundError:
     import tomli as tomllib
 
-from jarvis_core import MCPServerConfig, ToolPermission
+from jarvis_core import MCPServerConfig, ToolPermission, iter_sse_frames
 
 from .client import APIError
 from .process_env import sanitized_subprocess_env
 
 MAX_MCP_RESPONSE_BYTES = max(
     65_536,
-    int(jarvis_config.getenv("JARVIS_MAX_MCP_RESPONSE_BYTES", "4194304")),
+    jarvis_config.env_int("JARVIS_MAX_MCP_RESPONSE_BYTES", 4194304),
 )
 MAX_MCP_ERROR_BYTES = 4_096
 
@@ -260,34 +260,19 @@ def _sse_payload(raw: bytes) -> dict[str, Any] | None:
     Streamable-HTTP MCP servers may answer a POST with
     `text/event-stream` (that is why the client advertises it in `Accept`).
     The response for one request is a small event stream whose `data:` lines
-    hold JSON-RPC messages.
+    hold JSON-RPC messages. Frame assembly is jarvis_core.sse.iter_sse_frames;
+    the byte cap stays at the HTTP layer (MAX_MCP_RESPONSE_BYTES).
     """
-    text = raw.decode("utf-8", "replace")
-    pending: list[str] = []
     payload: dict[str, Any] | None = None
-
-    def flush() -> None:
-        nonlocal payload
-        if not pending:
-            return
+    for frame in iter_sse_frames(raw.splitlines()):
+        if not frame.data.strip():
+            continue
         try:
-            decoded = json.loads("\n".join(pending))
+            decoded = json.loads(frame.data)
         except json.JSONDecodeError:
-            decoded = None
+            continue
         if isinstance(decoded, dict):
             payload = decoded
-        pending.clear()
-
-    for line in text.splitlines():
-        if not line.strip():
-            flush()
-            continue
-        if line.startswith(":"):
-            continue
-        field, _, value = line.partition(":")
-        if field == "data":
-            pending.append(value[1:] if value.startswith(" ") else value)
-    flush()
     return payload
 
 

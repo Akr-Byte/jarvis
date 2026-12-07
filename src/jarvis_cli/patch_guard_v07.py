@@ -15,6 +15,8 @@ from typing import Any
 
 from .efficiency_runtime import _category, compile_task_context
 from .impact_v07 import change_impact
+from .runtime_util import git_output as _git
+from .runtime_util import parse_evidence_footer as _extract_evidence_footer
 
 _INSTALLED = False
 _PLAN: ContextVar["PatchPlan | None"] = ContextVar("jarvis_patch_plan", default=None)
@@ -61,21 +63,6 @@ class PatchPlan:
                 for target in self.targets
             ],
         }
-
-
-def _git(workspace: Path, *args: str) -> str:
-    try:
-        result = subprocess.run(
-            ["git", *args],
-            cwd=workspace,
-            text=True,
-            capture_output=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def build_patch_plan(task: str, workspace: Path) -> PatchPlan:
@@ -198,17 +185,6 @@ def _allowed(
     # workspace (Makefile, README, config at the root, ...); the old
     # parent-of-plan / src|tests|docs allowlist rejected those (P07).
     return True
-
-
-def _extract_evidence_footer(result: str) -> dict[str, Any]:
-    marker = "Efficiency/evidence: "
-    index = result.rfind(marker)
-    if index < 0:
-        return {}
-    try:
-        return json.loads(result[index + len(marker) :].splitlines()[0])
-    except (ValueError, TypeError):
-        return {}
 
 
 def install_patch_guard() -> None:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .client import APIError
 from .plugin_commands import list_plugin_commands, run_plugin_command
+from .main import strip_separator as _strip_separator
 
 
 def _plugin_parser() -> argparse.ArgumentParser:
@@ -23,10 +24,6 @@ def _plugin_parser() -> argparse.ArgumentParser:
     run.add_argument("--workspace", default=".")
     run.add_argument("args", nargs=argparse.REMAINDER)
     return parser
-
-
-def _strip_separator(values: list[str]) -> list[str]:
-    return values[1:] if values and values[0] == "--" else values
 
 
 def main(argv: list[str] | None = None) -> int:

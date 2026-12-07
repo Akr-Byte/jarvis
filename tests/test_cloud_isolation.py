@@ -1,6 +1,6 @@
 import pytest
 
-from jarvis_cli.cloud_isolation import (
+from jarvis_core.sandbox import (
     IsolationError,
     TaskResourceLimits,
     TaskSandboxPolicy,

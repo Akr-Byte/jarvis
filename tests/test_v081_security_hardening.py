@@ -135,7 +135,7 @@ def test_tool_subprocess_environment_has_explicit_allow_escape_hatch(monkeypatch
 
 def test_web_fetch_rejects_embedded_credentials(monkeypatch):
     monkeypatch.setattr(
-        "jarvis_cli.web.socket.getaddrinfo",
+        "jarvis_core.url_safety.socket.getaddrinfo",
         lambda *_args, **_kwargs: [(None, None, None, None, ("93.184.216.34", 443))],
     )
     with pytest.raises(APIError, match="credentials"):
@@ -147,9 +147,9 @@ def test_web_redirect_is_validated_before_following(monkeypatch):
         address = "169.254.169.254" if host == "metadata.example" else "93.184.216.34"
         return [(None, None, None, None, (address, 80))]
 
-    monkeypatch.setattr("jarvis_cli.web.socket.getaddrinfo", resolve)
+    monkeypatch.setattr("jarvis_core.url_safety.socket.getaddrinfo", resolve)
     handler = _PublicRedirectHandler()
-    with pytest.raises(APIError, match="private or local"):
+    with pytest.raises(APIError, match="not allowed"):
         handler.redirect_request(
             None,
             None,

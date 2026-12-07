@@ -186,7 +186,7 @@ def test_attachment_injection_is_content_not_execution(tmp_path):
 
 def test_web_credentials_are_rejected_before_fetch(monkeypatch):
     monkeypatch.setattr(
-        "jarvis_cli.web.socket.getaddrinfo",
+        "jarvis_core.url_safety.socket.getaddrinfo",
         lambda *_args, **_kwargs: [(None, None, None, None, ("93.184.216.34", 443))],
     )
     with pytest.raises(Exception, match="credentials"):

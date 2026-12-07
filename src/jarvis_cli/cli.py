@@ -1,4 +1,9 @@
-"""v0.8 autonomous-engineering CLI surface."""
+"""Jarvis CLI entrypoint: v0.8 surface (ide/proof/permissions/trust/dashboard).
+
+Consolidated from v08_main in the 0.23 adoption wave; v08_main remains as a
+compatibility shim. Delegation order is unchanged: cloud rejection, then
+v0.8 commands, then v07 optimize, v061 plugin, v06 platform, v05, main.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ import sys
 
 from .client import APIError
 from .dashboard import render_dashboard, watch_dashboard
+from .main import provider_options
 from .proof_runtime import PermissionPolicy, proof_path, trusted_permissions_path
 from .sdk import LocalJarvis
 from .workspace_trust import (
@@ -20,16 +26,12 @@ from .workspace_trust import (
 
 
 def _provider_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--provider", choices=("openai",))
-    parser.add_argument("--base-url")
-    parser.add_argument("--model")
-    parser.add_argument("--workspace", dest="local_workspace")
-    parser.add_argument("--timeout", type=float, default=180)
-    parser.add_argument("--max-steps", type=int, default=20)
-    parser.add_argument("--multi-agent", action="store_true")
-    parser.add_argument("--accept-edits", action="store_true")
-    parser.add_argument("--accept-commands", action="store_true")
-    parser.set_defaults(write=True)
+    provider_options(
+        parser,
+        providers=("openai",),
+        max_steps=20,
+        include_api_key_options=False,
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -168,6 +170,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Error: {exc}", file=sys.stderr)
             return 1
 
-    from .v071_main import main as previous
+    from .v07_main import main as previous
 
     return previous(argv)

@@ -180,7 +180,7 @@ def _max_steps_cap() -> int:
     previously silent and undocumented, so advice to "raise --max-steps"
     failed above 100. Set ``JARVIS_MAX_STEPS_CAP`` to raise it deliberately.
     """
-    return max(1, int(jarvis_config.getenv("JARVIS_MAX_STEPS_CAP", "100")))
+    return max(1, jarvis_config.env_int("JARVIS_MAX_STEPS_CAP", 100))
 
 
 def resolve_local_config(args: Any) -> LocalConfig:

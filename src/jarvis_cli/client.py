@@ -99,11 +99,11 @@ class RemoteRunState:
 
 MAX_SSE_EVENT_BYTES = max(
     16_384,
-    int(jarvis_config.getenv("JARVIS_MAX_SSE_EVENT_BYTES", "1048576")),
+    jarvis_config.env_int("JARVIS_MAX_SSE_EVENT_BYTES", 1048576),
 )
 MAX_HTTP_RESPONSE_BYTES = max(
     65_536,
-    int(jarvis_config.getenv("JARVIS_MAX_HTTP_RESPONSE_BYTES", "4194304")),
+    jarvis_config.env_int("JARVIS_MAX_HTTP_RESPONSE_BYTES", 4194304),
 )
 
 

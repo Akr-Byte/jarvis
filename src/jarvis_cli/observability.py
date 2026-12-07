@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from jarvis_cli import config as jarvis_config
 
+from jarvis_core import configure_otel as _core_configure_otel
+from jarvis_core.calibration import RouteObservation as _CoreRouteObservation
+
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, fields
 import json
 import os
 from pathlib import Path
@@ -14,56 +17,38 @@ from time import perf_counter, time
 from typing import Any, Iterator
 import uuid
 
-_OTEL_CONFIGURED = False
-
 
 def configure_otel(service: str = "jarvis-cli") -> None:
-    """Configure an SDK/OTLP exporter only when the user supplied an endpoint."""
-    global _OTEL_CONFIGURED
-    if _OTEL_CONFIGURED:
-        return
+    """Configure an SDK/OTLP exporter only when the user supplied an endpoint.
+
+    Delegates to jarvis_core.telemetry.configure_otel (the local copy
+    latched its configured flag even with no endpoint, permanently
+    disabling later configuration; Core leaves it unset so a later call
+    with an endpoint can still succeed).
+    """
     endpoint = jarvis_config.getenv("JARVIS_OTEL_ENDPOINT") or jarvis_config.getenv(
         "OTEL_EXPORTER_OTLP_ENDPOINT"
     )
-    if not endpoint:
-        _OTEL_CONFIGURED = True
-        return
-    try:
-        from opentelemetry import trace  # type: ignore
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (  # type: ignore
-            OTLPSpanExporter,
-        )
-        from opentelemetry.sdk.resources import Resource  # type: ignore
-        from opentelemetry.sdk.trace import TracerProvider  # type: ignore
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor  # type: ignore
-
-        current = trace.get_tracer_provider()
-        if current.__class__.__module__.startswith("opentelemetry.sdk"):
-            _OTEL_CONFIGURED = True
-            return
-        provider = TracerProvider(resource=Resource.create({"service.name": service}))
-        provider.add_span_processor(
-            BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint))
-        )
-        trace.set_tracer_provider(provider)
-    except Exception:
-        # JSONL tracing remains available when optional OTel packages or the
-        # exporter configuration are unavailable.
-        pass
-    _OTEL_CONFIGURED = True
+    _core_configure_otel(service, endpoint=endpoint or None)
 
 
-@dataclass(frozen=True)
-class RouteObservation:
-    route: str
-    category: str
-    success: bool
-    score: float
-    latency_ms: float
-    input_tokens: int = 0
-    output_tokens: int = 0
-    tool_failures: int = 0
-    incorrect_completion: bool = False
+# RouteObservation is Core's calibration type (quality replaces the former
+# local `score` field; CalibrationStore.load migrates legacy rows).
+RouteObservation = _CoreRouteObservation
+
+_CORE_OBSERVATION_FIELDS = {field.name for field in fields(_CoreRouteObservation)}
+
+
+def _observation_from_row(row: Any) -> RouteObservation:
+    """Build a Core RouteObservation from a stored row, tolerating the
+    legacy local format (``score`` instead of ``quality``, possible
+    unknown keys from older writers)."""
+    data = dict(row)
+    if "quality" not in data and "score" in data:
+        data["quality"] = data.pop("score")
+    return _CoreRouteObservation(
+        **{k: v for k, v in data.items() if k in _CORE_OBSERVATION_FIELDS}
+    )
 
 
 class CalibrationStore:
@@ -79,10 +64,8 @@ class CalibrationStore:
         if not self.path.is_file():
             return []
         try:
-            return [
-                RouteObservation(**row)
-                for row in json.loads(self.path.read_text(encoding="utf-8"))
-            ]
+            rows = json.loads(self.path.read_text(encoding="utf-8"))
+            return [_observation_from_row(row) for row in rows]
         except (OSError, ValueError, TypeError):
             return []
 
@@ -106,7 +89,7 @@ class CalibrationStore:
         if not rows:
             return None
         success = fmean(1.0 if row.success else 0.0 for row in rows)
-        quality = fmean(max(0.0, min(1.0, row.score)) for row in rows)
+        quality = fmean(max(0.0, min(1.0, row.quality)) for row in rows)
         incorrect = fmean(1.0 if row.incorrect_completion else 0.0 for row in rows)
         latency = fmean(max(0.0, row.latency_ms) for row in rows)
         failures = fmean(max(0, row.tool_failures) for row in rows)
@@ -198,41 +181,10 @@ class Telemetry:
 
 
 def install_calibrated_routing() -> None:
-    """Make auto profile selection prefer routes with measured benchmark outcomes."""
-    from . import profiles
+    """No-op compatibility shim.
 
-    if getattr(profiles, "_V06_CALIBRATION_INSTALLED", False):
-        return
-    original = profiles.select_calibrated
-
-    def select_calibrated(registry, *, task: str, required: tuple[str, ...] = ()):
-        candidates = [
-            item
-            for item in registry.list()
-            if item.enabled and item.capabilities.supports(required)
-        ]
-        if not candidates:
-            return original(registry, task=task, required=required)
-        store = CalibrationStore()
-        measured = []
-        for profile in candidates:
-            scored = store.utility(profile.name, task) or store.utility(
-                profile.model, task
-            )
-            if scored:
-                measured.append(
-                    (
-                        scored[0],
-                        scored[1],
-                        profile.priority,
-                        profile.name,
-                        profile,
-                    )
-                )
-        if measured:
-            measured.sort(reverse=True, key=lambda row: row[:4])
-            return measured[0][-1]
-        return original(registry, task=task, required=required)
-
-    profiles.select_calibrated = select_calibrated
-    profiles._V06_CALIBRATION_INSTALLED = True
+    Measured routing now lives directly in ``profiles.select_calibrated``
+    (collapsed from the former profiles -> observability -> routing_v07
+    wrapper stack in the 0.23 adoption wave); nothing left to install.
+    """
+    return None

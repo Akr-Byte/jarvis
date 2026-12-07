@@ -4,3 +4,5 @@
 .idea
 *.coverage
 .jarvis/
+build/
+dist/
