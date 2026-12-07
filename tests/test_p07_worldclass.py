@@ -211,8 +211,10 @@ def test_non_git_workspace_gets_a_durable_undo_stack(tmp_path, monkeypatch):
     (stack / "001.patch").write_text("--- a/x\n+++ b/x\n", encoding="utf-8")
 
     reversed_patches: list[str] = []
+    import jarvis_cli.local_agent.patch_undo as _patch_undo_module
+
     monkeypatch.setattr(
-        local_agent,
+        _patch_undo_module,
         "_reverse_patch",
         lambda root, patch, **kw: reversed_patches.append(patch),
     )
@@ -237,7 +239,9 @@ def test_apply_patch_records_undo_even_outside_git(tmp_path, monkeypatch):
     )
     tools = local_agent.LocalTools(config)
     stack = tmp_path / ".jarvis" / "patches"
-    monkeypatch.setattr(local_agent, "_workspace_patch_stack", lambda root: stack)
+    import jarvis_cli.local_agent.tools as _tools_module
+
+    monkeypatch.setattr(_tools_module, "_workspace_patch_stack", lambda root: stack)
     monkeypatch.setattr(
         subprocess,
         "run",
