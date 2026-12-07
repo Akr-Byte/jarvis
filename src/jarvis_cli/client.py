@@ -16,6 +16,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from jarvis_core.protocol import CORRELATION_ID_HEADER, IDEMPOTENCY_KEY_HEADER
+
 from . import __version__
 from .protocol import (
     PROTOCOL_HEADER,
@@ -148,7 +150,7 @@ class AgentClient:
             "User-Agent": f"jarvis-agent-cli/{__version__}",
             "Authorization": f"Bearer {self.api_key}",
             PROTOCOL_HEADER: str(PROTOCOL_VERSION),
-            "X-Correlation-ID": self._trace_seed,
+            CORRELATION_ID_HEADER: self._trace_seed,
         }
         trace_context = traceparent_for(self._trace_seed, explicit=self._traceparent)
         if trace_context:
@@ -278,7 +280,7 @@ class AgentClient:
         }
         if client_id:
             payload["client_id"] = client_id
-        extra = {"X-Idempotency-Key": idempotency_key} if idempotency_key else None
+        extra = {IDEMPOTENCY_KEY_HEADER: idempotency_key} if idempotency_key else None
         return self.request("POST", "/runs", payload, extra_headers=extra)
 
     @staticmethod

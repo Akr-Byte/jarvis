@@ -1190,34 +1190,27 @@ def test_stream_response_uses_inference_gateway_directly(monkeypatch):
     cli_module = importlib.import_module("jarvis_cli.main")
     captured = {}
 
-    class StreamResponse:
-        def __enter__(self):
-            return self
+    class FakeClient:
+        def __init__(self, config, opener=None):
+            captured["config"] = config
 
-        def __exit__(self, *_args):
-            return None
-
-        def __iter__(self):
-            yield b'data: {"choices":[{"delta":{"content":"Hello"}}]}\n'
-            yield b'data: {"choices":[{"delta":{"content":" world"}}]}\n'
-            yield b"data: [DONE]\n"
-
-    def opener(request, timeout):
-        captured["request"] = request
-        captured["timeout"] = timeout
-        return StreamResponse()
+        def stream(self, *, model, messages, timeout=None, **_kwargs):
+            captured["model"] = model
+            captured["messages"] = messages
+            yield {"choices": [{"delta": {"content": "Hello"}}]}
+            yield {"choices": [{"delta": {"content": " world"}}]}
 
     monkeypatch.setenv("INFERENCE_BASE_URL", "http://inference:8080/v1")
     monkeypatch.setenv("INFERENCE_API_KEY", "secret")
     monkeypatch.setenv("JARVIS_MODEL", "qwen3-30b-a3b-q6")
-    monkeypatch.setattr(cli_module, "urlopen", opener)
+    monkeypatch.setattr(cli_module, "InferenceClient", FakeClient)
 
     assert list(cli_module.stream_response("say hello")) == ["Hello", " world"]
-    request = captured["request"]
-    assert request.full_url == "http://inference:8080/v1/chat/completions"
-    assert request.get_header("Authorization") == "Bearer secret"
-    assert json.loads(request.data) == {
-        "model": "qwen3-30b-a3b-q6",
-        "messages": [{"role": "user", "content": "say hello"}],
-        "stream": True,
-    }
+    config = captured["config"]
+    assert config.base_url == "http://inference:8080/v1"
+    assert config.api_key == "secret"
+    assert config.endpoint("chat/completions") == (
+        "http://inference:8080/v1/chat/completions"
+    )
+    assert captured["model"] == "qwen3-30b-a3b-q6"
+    assert captured["messages"] == [{"role": "user", "content": "say hello"}]

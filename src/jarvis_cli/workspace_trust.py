@@ -146,8 +146,7 @@ def _write(payload: dict[str, Any]) -> Path:
 
 
 def is_workspace_trusted(workspace: str | Path) -> bool:
-    override = jarvis_config.getenv("JARVIS_TRUST_WORKSPACE", "").strip().casefold()
-    if override in {"1", "true", "yes", "on"}:
+    if jarvis_config.env_flag("JARVIS_TRUST_WORKSPACE"):
         return True
     current = workspace_identity(workspace)
     return any(item == current for item in _load()["workspaces"])

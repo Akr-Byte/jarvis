@@ -557,9 +557,6 @@ class FencedCloudWorker(LegacyCloudWorker):
             if (
                 prepared is not None
                 and prepared.ephemeral
-                and jarvis_config.getenv(
-                    "JARVIS_CLOUD_PRESERVE_WORKSPACES", "0"
-                ).casefold()
-                not in {"1", "true", "yes", "on"}
+                and not jarvis_config.env_flag("JARVIS_CLOUD_PRESERVE_WORKSPACES")
             ):
                 shutil.rmtree(prepared.path, ignore_errors=True)
