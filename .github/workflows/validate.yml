@@ -8,6 +8,22 @@ permissions:
 env:
   PYTHONDONTWRITEBYTECODE: "1"
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          clean: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Dev requirements only (pytest/ruff/build/twine): no project install,
+      # so a not-yet-propagated jarvis-agent-core pin cannot fail lint.
+      - name: Install development dependencies
+        run: bash ${{ github.workspace }}/scripts/ci_pip_install.sh -r requirements.txt
+      - run: ruff format --check src tests
+      - run: ruff check src tests --select E9,F63,F7,F82
+
   python:
     runs-on: ubuntu-latest
     strategy:
@@ -45,8 +61,6 @@ jobs:
         run: |
           python -c "import jarvis_cli.execution_hardening as m; print(m.__file__)"
           python -c "from pathlib import Path; p=Path('tests/test_execution_hardening.py').read_text(); assert 'Authorization: Bearer abcdefghijklmnop' in p"
-      - run: ruff format --check src tests
-      - run: ruff check src tests --select E9,F63,F7,F82
       - name: Run tests from a clean source/bytecode state
         shell: bash
         run: |
@@ -66,7 +80,9 @@ jobs:
           path: /tmp/jarvis-pytest.log
           retention-days: 3
       - run: python -m build
+        if: matrix.python-version == '3.12'
       - run: python -m twine check dist/*
+        if: matrix.python-version == '3.12'
       - name: Clean wheel installation
         if: matrix.python-version == '3.12'
         run: |
@@ -76,7 +92,7 @@ jobs:
           /tmp/jarvis-clean-install/bin/python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.21.0'"
           /tmp/jarvis-clean-install/bin/python -c "from jarvis_cli.sdk import CloudWorker; assert CloudWorker.__name__ == 'FencedCloudWorker'"
       - name: Write commit-bound certification manifest
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: python scripts/write_certification_manifest.py certification-evidence.json
       - name: Upload certification evidence manifest
         if: always() && matrix.python-version == '3.12' && github.event_name != 'pull_request'
