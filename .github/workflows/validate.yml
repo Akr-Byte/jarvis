@@ -52,7 +52,7 @@ jobs:
         run: bash ${{ github.workspace }}/scripts/ci_pip_install.sh -e . -r requirements.txt twine
       - name: Verify coordinated Core
         run: |
-          python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.23.0'"
+          python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.23.3'"
           python -c "from jarvis_core import Capability, CapabilityPolicy, InferenceClient, InferenceClientError, InferenceConfig, SandboxRequirements; assert all((Capability, CapabilityPolicy, InferenceClient, InferenceClientError, InferenceConfig, SandboxRequirements))"
           python -c "from jarvis_core.execution_maturity import Checkpoint, ProcessHandle, SteeringCommand; assert all((Checkpoint, ProcessHandle, SteeringCommand))"
           python -c "from jarvis_core import RouteCalibrator, RouteObservation; assert all((RouteCalibrator, RouteObservation))"
@@ -88,7 +88,7 @@ jobs:
           python -m venv /tmp/jarvis-clean-install
           /tmp/jarvis-clean-install/bin/python -m pip install --no-cache-dir dist/*.whl
           /tmp/jarvis-clean-install/bin/jarvis --version
-          /tmp/jarvis-clean-install/bin/python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.23.0'"
+          /tmp/jarvis-clean-install/bin/python -c "import importlib.metadata as m; v=m.version('jarvis-agent-core'); assert v=='0.23.3'"
           /tmp/jarvis-clean-install/bin/python -c "from jarvis_cli.sdk import CloudWorker; assert CloudWorker.__name__ == 'FencedCloudWorker'"
       - name: Write commit-bound certification manifest
         if: always() && github.event_name != 'pull_request'
