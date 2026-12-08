@@ -176,7 +176,36 @@ class ModelProvider:
     ) -> tuple[str, list[dict[str, Any]], Any]:
         if self.config.provider == "anthropic":
             return self._anthropic(messages, tools)
-        return self._openai(messages, tools)
+        # Stream internally even for non-streaming callers: a big task's
+        # single turn can legitimately run far past any total-duration cap
+        # (client timeout / gateway chat timeout), while streaming bounds
+        # only idle gaps between chunks. Output contract is unchanged.
+        text = ""
+        calls: list[dict[str, Any]] = []
+        for event in self.complete_streaming(messages, tools):
+            kind = event.get("type")
+            if kind == "final":
+                text = event.get("content") or ""
+            elif kind == "tool_call":
+                calls.append(event["tool_call"])
+            elif kind == "error":
+                raise APIError(event.get("content") or "Streaming model call failed")
+        raw_assistant = {
+            "role": "assistant",
+            "content": text,
+            "tool_calls": [
+                {
+                    "id": call["id"],
+                    "type": "function",
+                    "function": {
+                        "name": call["name"],
+                        "arguments": json.dumps(call["arguments"]),
+                    },
+                }
+                for call in calls
+            ],
+        }
+        return text, calls, raw_assistant
 
     def complete_streaming(
         self,
@@ -207,7 +236,11 @@ class ModelProvider:
                 messages=to_openai(messages),
                 tools=tool_payload,
                 max_tokens=min(4_096, self.config.max_output_tokens),
-                timeout=self.config.timeout,
+                # Idle floor: a long prefill (big context, CPU model) can
+                # legitimately take minutes before the first chunk; the
+                # per-call timeout is a socket/idle bound for streams.
+                timeout=max(self.config.timeout, 600.0),
+                stream_options={"include_usage": True},
                 **options,
             )
             for event in stream:
@@ -251,7 +284,9 @@ class ModelProvider:
                 arguments = json.loads(slot["arguments"] or "{}")
             except json.JSONDecodeError as exc:
                 raise APIError(
-                    f"Streaming tool call for {slot['name']!r} returned invalid JSON: {exc}"
+                    f"malformed tool call for model {self.config.model!r}: "
+                    f"streaming tool call {slot['name']!r} returned invalid JSON: {exc}. "
+                    "Check the model's native tool-calling support and gateway response."
                 ) from exc
             if not isinstance(arguments, dict):
                 raise APIError(
@@ -574,6 +609,55 @@ class ResilientModelProvider:
             return result
 
         return self.pool.call(invoke)
+
+    def complete_streaming(self, messages, tools=None):
+        """Stream via the pool's preferred provider.
+
+        Failover is only safe before the first event is yielded (replaying
+        a partially-consumed stream would duplicate output); once events
+        flow, errors propagate like the gateway's own stream policy.
+        Anthropic providers (no streaming client) are adapted through
+        their non-streaming complete().
+        """
+        import time as _time
+
+        last_error: BaseException | None = None
+        for provider in self.pool.ordered():
+            started_at = _time.monotonic()
+            yielded = False
+            try:
+                if getattr(provider, "inference_client", None) is None:
+                    text, calls, _raw = provider.complete(messages, tools or [])
+                    for call in calls:
+                        yielded = True
+                        yield {"type": "tool_call", "tool_call": call}
+                    yielded = True
+                    yield {"type": "final", "content": text}
+                else:
+                    for event in provider.complete_streaming(messages, tools):
+                        yielded = True
+                        yield event
+                self.last_usage = getattr(provider, "last_usage", {}) or {}
+                self.active_model = provider.config.model
+                self.active_provider = provider.config.provider
+                try:
+                    health = self.pool.health[self.pool.name(provider)]
+                    health.record_success((_time.monotonic() - started_at) * 1000)
+                except Exception:
+                    pass
+                return
+            except Exception as exc:
+                if yielded:
+                    raise
+                last_error = exc
+                try:
+                    self.pool.health[self.pool.name(provider)].record_failure()
+                except Exception:
+                    pass
+                continue
+        if last_error is not None:
+            raise last_error
+        raise APIError("all model providers failed before streaming started")
 
     def complete_structured(self, messages, schema):
         def invoke(provider):

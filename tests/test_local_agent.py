@@ -42,6 +42,33 @@ class Response:
         return self.payload
 
 
+class SSEResponse:
+    """Streaming fake: yields SSE data lines for each chunk dict."""
+
+    def __init__(self, chunks):
+        lines = []
+        for chunk in chunks:
+            if isinstance(chunk, str):
+                lines.append(chunk.encode())
+            else:
+                lines.append(f"data: {json.dumps(chunk)}\n".encode())
+        lines.append(b"data: [DONE]\n")
+        self._lines = lines
+        self.headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return None
+
+    def __iter__(self):
+        return iter(self._lines)
+
+    def read(self, _limit=-1):
+        return b"".join(self._lines)
+
+
 def config(tmp_path, **values):
     defaults = dict(
         provider="openai",
@@ -196,27 +223,28 @@ def test_openai_provider_sends_tools_and_normalizes_call(tmp_path):
 
     def opener(request, timeout):
         captured["request"] = request
-        return Response(
-            {
-                "choices": [
-                    {
-                        "message": {
-                            "role": "assistant",
-                            "content": None,
-                            "tool_calls": [
-                                {
-                                    "id": "call-1",
-                                    "type": "function",
-                                    "function": {
-                                        "name": "read_file",
-                                        "arguments": '{"path":"README.md"}',
-                                    },
-                                }
-                            ],
+        return SSEResponse(
+            [
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": 0,
+                                        "id": "call-1",
+                                        "function": {
+                                            "name": "read_file",
+                                            "arguments": '{"path":"README.md"}',
+                                        },
+                                    }
+                                ]
+                            }
                         }
-                    }
-                ]
-            }
+                    ]
+                },
+                {"choices": [{"delta": {}, "finish_reason": "tool_calls"}]},
+            ]
         )
 
     provider = ModelProvider(config(tmp_path), opener=opener)
@@ -242,32 +270,38 @@ def test_openai_provider_sends_tools_and_normalizes_call(tmp_path):
     assert request.full_url == "https://model.test/v1/chat/completions"
     assert request.get_header("Authorization") == "Bearer secret"
     assert request.get_header("User-agent") == f"jarvis-agent-cli/{__version__}"
-    assert request.get_header("Accept") == "application/json"
-    assert json.loads(request.data)["tools"][0]["type"] == "function"
+    assert request.get_header("Accept") == "text/event-stream"
+    sent = json.loads(request.data)
+    assert sent["tools"][0]["type"] == "function"
+    assert sent["stream"] is True
+    assert sent["stream_options"]["include_usage"] is True
 
 
 def test_openai_provider_accepts_decoded_tool_arguments_and_missing_id(tmp_path):
+    # Streaming fragments always carry arguments as JSON strings; the
+    # assembly path accepts them and generates an id when the provider
+    # omits one.
     def opener(_request, timeout):
-        return Response(
-            {
-                "choices": [
-                    {
-                        "message": {
-                            "role": "assistant",
-                            "content": None,
-                            "tool_calls": [
-                                {
-                                    "type": "function",
-                                    "function": {
-                                        "name": "read_file",
-                                        "arguments": {"path": "README.md"},
-                                    },
-                                }
-                            ],
+        return SSEResponse(
+            [
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": 0,
+                                        "function": {
+                                            "name": "read_file",
+                                            "arguments": '{"path": "README.md"}',
+                                        },
+                                    }
+                                ]
+                            }
                         }
-                    }
-                ]
-            }
+                    ]
+                }
+            ]
         )
 
     provider = ModelProvider(config(tmp_path), opener=opener)
@@ -293,25 +327,27 @@ def test_openai_provider_accepts_decoded_tool_arguments_and_missing_id(tmp_path)
 
 def test_openai_provider_reports_malformed_tool_arguments_actionably(tmp_path):
     def opener(_request, timeout):
-        return Response(
-            {
-                "choices": [
-                    {
-                        "message": {
-                            "role": "assistant",
-                            "tool_calls": [
-                                {
-                                    "id": "call-1",
-                                    "function": {
-                                        "name": "read_file",
-                                        "arguments": "{not-json",
-                                    },
-                                }
-                            ],
+        return SSEResponse(
+            [
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": 0,
+                                        "id": "call-1",
+                                        "function": {
+                                            "name": "read_file",
+                                            "arguments": "{not-json",
+                                        },
+                                    }
+                                ]
+                            }
                         }
-                    }
-                ]
-            }
+                    ]
+                }
+            ]
         )
 
     provider = ModelProvider(config(tmp_path), opener=opener)
