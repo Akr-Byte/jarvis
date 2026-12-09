@@ -28,11 +28,11 @@ jobs:
       release_needed: ${{ steps.release.outputs.needed }}
       validated_sha: ${{ steps.validated.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -115,7 +115,7 @@ jobs:
       - name: Create checksums
         if: steps.release.outputs.needed == 'true'
         run: cd dist && sha256sum * > SHA256SUMS
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.release.outputs.needed == 'true'
         with:
           name: python-package-distributions-${{ steps.validated.outputs.sha }}
@@ -128,7 +128,7 @@ jobs:
       - name: Package validated source for standalone builds
         if: steps.release.outputs.needed == 'true'
         run: git archive --format=tar.gz --output=/tmp/jarvis-source.tar.gz HEAD
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.release.outputs.needed == 'true'
         with:
           name: validated-source-${{ steps.validated.outputs.sha }}
@@ -150,14 +150,14 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: validated-source-${{ needs.validate-and-build.outputs.validated_sha }}
           path: source
       - name: Extract validated source
         shell: bash
         run: tar -xzf source/jarvis-source.tar.gz
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
@@ -175,7 +175,7 @@ jobs:
         shell: bash
         run: |
           dist/"jarvis-${{ needs.validate-and-build.outputs.version }}-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.suffix }}" --version
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: binary-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/jarvis-*
@@ -191,7 +191,7 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: release
           merge-multiple: true
@@ -230,7 +230,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: python-package-distributions-${{ needs.validate-and-build.outputs.validated_sha }}
           path: dist/
@@ -241,6 +241,6 @@ jobs:
           python -m pip install --upgrade twine
           python -m twine check dist/*.whl dist/*.tar.gz
       - name: Publish to PyPI using Trusted Publishing
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
