@@ -11,10 +11,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           clean: true
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       # Dev requirements only (pytest/ruff/build/twine): no project install,
@@ -30,7 +30,7 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           clean: true
@@ -45,7 +45,7 @@ jobs:
           test ! -f tests/test_execution_hardening.py
           test -f src/jarvis_cli/cli.py
           test -f src/jarvis_cli/runtime_util.py
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}     
       - name: Install Jarvis and development dependencies
@@ -73,7 +73,7 @@ jobs:
       - name: Upload pytest log on failure
         if: failure() && matrix.python-version == '3.12' && github.event_name != 'pull_request'
         continue-on-error: true  # evidence upload is best-effort; org quota must not fail validation
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@v7
         with:
           name: pytest-log-${{ matrix.python-version }}
           path: /tmp/jarvis-pytest.log
@@ -96,7 +96,7 @@ jobs:
       - name: Upload certification evidence manifest
         if: always() && matrix.python-version == '3.12' && github.event_name != 'pull_request'
         continue-on-error: true  # evidence upload is best-effort; org quota must not fail validation
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@v7
         with:
           name: certification-evidence-${{ github.sha }}
           path: certification-evidence.json
