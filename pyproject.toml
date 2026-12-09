@@ -24,7 +24,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "tomli>=2; python_version < '3.11'",
-    "jarvis-agent-core==0.23.3",
+    "jarvis-agent-core==0.23.4",
 ]
 dynamic = ["version"]
 
