@@ -30,17 +30,32 @@ jobs:
       - run: ruff format --check src tests
       - run: ruff check src tests --select E9,F63,F7,F82
 
+  # Tier 1 (PR gate): 3.12 leg only — the full suite once. The 3.10/3.13
+  # legs run on push to main (post-merge) so version-drift breakage is still
+  # caught the same day without tripling every PR round. (Job-level `if`
+  # cannot reference `matrix`, hence this prep job emitting the leg list.)
+  prep:
+    name: select python legs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.legs.outputs.versions }}
+    steps:
+      - id: legs
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo 'versions=["3.12"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'versions=["3.10","3.12","3.13"]' >> "$GITHUB_OUTPUT"
+          fi
+
   python:
-    # Tier 1 (PR gate): 3.12 leg only — the full suite once. The 3.10/3.13
-    # legs run on push to main (post-merge) so version-drift breakage is
-    # still caught the same day without tripling every PR round. Manual
-    # full-matrix check: dispatch Release workflow / push.
-    if: github.event_name != 'pull_request' || matrix.python-version == '3.12'
+    needs: prep
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       matrix:
-        python-version: ["3.10", "3.12", "3.13"]
+        python-version: ${{ fromJSON(needs.prep.outputs.versions) }}
     steps:
       - uses: actions/checkout@v7
         with:
