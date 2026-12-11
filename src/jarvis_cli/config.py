@@ -73,10 +73,12 @@ def secret(name: str, default: str = "") -> str:
 # Defaults for jarvis CLI behavior. Change them in code, not via env.
 
 DEFAULT_PROVIDER = "jarvis-inference"
-# Default coding model on jarvis-inference's two-engine topology: the
-# MoE coding engine (nemotron-30b-a3b). The small qwen3.5-4b engine serves
-# automation workloads (e.g. Newsroom) and stays available by selection.
-DEFAULT_MODEL = "nemotron-30b-a3b"
+# Default coding model: the gateway-owned "coding" role on
+# jarvis-inference (currently nemotron-30b-a3b on its MoE engine). The
+# gateway resolves roles to engines, so model swaps there need no CLI
+# change. The "automation" role (small engine, e.g. Newsroom) can be
+# selected explicitly via JARVIS_MODEL.
+DEFAULT_MODEL = "coding"
 DEFAULT_INFERENCE_BASE_URL = "http://127.0.0.1:8080/v1"
 DEFAULT_AI_STACK_BASE_URL = "http://127.0.0.1:8000"
 
