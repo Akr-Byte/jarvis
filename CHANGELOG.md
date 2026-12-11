@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Default local model and `JARVIS_MODEL` fallback are now `qwen3-30b-a3b-q6`, matching the jarvis-inference 256K-context gateway profile; README and model/installation docs are aligned. `jarvis-agent-core` remains pinned to the published 0.20.0 release.
+- Default local model and `JARVIS_MODEL` fallback are now the gateway `coding` role (jarvis-inference resolves it to its MoE coding engine, currently `nemotron-30b-a3b`; the retired `qwen3.5-9b` engine no longer exists there). The `automation` role (small engine, e.g. Newsroom) can be selected explicitly. Gateway-owned role names mean engine swaps need no CLI change. `jarvis-agent-core` remains pinned to the published 0.20.0 release.
 
 ## 0.13.0
 
