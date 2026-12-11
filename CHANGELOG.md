@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Default local model and `JARVIS_MODEL` fallback are now `qwen3-30b-a3b-q6`, matching the jarvis-inference 256K-context gateway profile; README and model/installation docs are aligned. `jarvis-agent-core` remains pinned to the published 0.20.0 release.
+- Default local model and `JARVIS_MODEL` fallback are now `nemotron-30b-a3b` (jarvis-inference's on-demand MoE coding engine; the retired `qwen3.5-9b` engine no longer exists there). The small `qwen3.5-4b` engine serves automation workloads such as Newsroom and can be selected explicitly. `jarvis-agent-core` remains pinned to the published 0.20.0 release.
 
 ## 0.13.0
 
